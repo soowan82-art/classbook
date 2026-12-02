@@ -848,7 +848,7 @@ A.calWReset = () => { LOOK.calw = 0; saveLook(); render(); };
 A.lookAccent = el => { LOOK.accent = el.dataset.v; saveLook(); render(); };
 A.lookTone = el => { LOOK.tone = el.dataset.v; saveLook(); render(); };
 A.lookMode = el => { LOOK.mode = el.dataset.v; saveLook(); render(); };
-const APP_VER = "2026.11.27-1";
+const APP_VER = "2026.12.02-1";
 const LOGO_SVG = `<svg class="brand-logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" style="fill:var(--brand,#1F6E8C)"/><g transform="translate(256 258) scale(1.13) translate(-256 -258)"><rect x="140" y="112" width="232" height="292" rx="30" fill="#FFFFFF"/><rect x="140" y="112" width="44" height="292" rx="22" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 18%, #fff)"/><rect x="162" y="112" width="22" height="292" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 18%, #fff)"/><path d="M318 112 H352 V214 L335 198 L318 214 Z" fill="#F2B84B"/><path d="M212 196 L236 220 L284 168" fill="none" style="stroke:var(--accent-ink,#1F6E8C)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/><rect x="212" y="262" width="124" height="16" rx="8" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 45%, #fff)"/><rect x="212" y="306" width="96" height="16" rx="8" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 45%, #fff)"/><rect x="212" y="350" width="112" height="16" rx="8" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 26%, #fff)"/></g></svg>`;
 let storageOK = true;
 /* 학급 여러 개: 학급마다 따로 저장한다. 처음 학급(c1)은 예전 저장 위치를 그대로 쓴다 */
@@ -1306,7 +1306,7 @@ function todayQuickCard(defDate, title){
   }[k];
   return `<div class="card qk-card"><div class="spread" style="margin-bottom:10px"><h2>${title || "빠른 입력"}</h2><div class="seg">${QK.map(([v,l])=>`<button class="${k===v?"on":""}" data-act="qkKind" data-v="${v}">${l}</button>`).join("")}</div></div>
     <div class="qk-line"><div class="row" style="gap:6px;flex-wrap:nowrap"><input type="text" id="qkLine" placeholder="✨ 한 줄로 쓰면 알아서 넣어요 (예: 홍길동 11/25 질병조퇴 3교시 후)" data-in="qkLine" data-enter="qkLineSave" autocomplete="off" style="flex:1;min-width:0"><button class="btn pri" data-act="qkLineSave">넣기</button></div>
-      <div class="small qk-line-pv" id="qkLinePv"><span class="muted">예: 홍길동 11/25 질병조퇴 3교시 후 · 제출 교육과정 성찰결과 11/27 교무부 · 회의 학년협의회 내일 3시 연구실</span></div></div>
+      <div class="small qk-line-pv" id="qkLinePv"><span class="muted">예: 홍길동 11/25 질병조퇴 3교시 후 · 제출 교육과정 성찰결과 11/27 교무부 · 회의 학년협의회 내일 3시 4-2교실 · 행사 학부모 공개수업 12/10 장소: 시청각실</span></div></div>
     <details class="qk-more" ${ui.qkMore?"open":""}><summary data-act="qkMoreTg">칸마다 나눠서 넣기 (${SM_LABEL[k]})</summary><div class="row qk-row" style="margin-top:8px">${f}<button class="btn pri" data-act="qkSave">넣기</button></div></details></div>`;
 }
 A.qkMoreTg = () => { ui.qkMore = !ui.qkMore; render(); };
@@ -1342,7 +1342,15 @@ function smartParse(raw, defKind){ if(defKind) smDef = defKind; else smDef = nul
   let t = String(raw||"").replace(/\s+/g, " ").trim(); if(!t) return null;
   let kind = null; for(const [k, re] of SM_KEYS){ if(smDef && !["task","meet","sub","event","memo"].includes(k)) continue;   // 업무 관리에선 '출결 통계'처럼 쓴 말을 출결로 보지 않음
     if(re.test(t)){ kind = k; t = t.replace(re, "").trim(); break; } }
-  const out = {kind, date:"", date2:"", time:"", sids:[], reason:"", akind:"", periods:[], to:"", place:"", rest:""};
+  const out = {kind, date:"", date2:"", time:"", sids:[], reason:"", akind:"", periods:[], to:"", place:"", rest:"", placeL:false};
+  // ① '장소: …', '제출처: …', '받는 곳: …' 처럼 이름표를 붙여 쓴 것 (다음 이름표나 쉼표 앞까지)
+  const LB = "(장소|위치|제출처|제출\\s*처|받는\\s*곳|보낼\\s*곳|낼\\s*곳)\\s*[:：]\\s*";
+  let lm; const lre = new RegExp(LB + "(.+?)(?=\\s*(?:[,;，]|" + LB + "|$))");
+  while((lm = t.match(lre))){ const v = lm[2].trim(); if(/장소|위치/.test(lm[1])){ out.place = v; out.placeL = true; } else out.to = v; t = (t.slice(0, lm.index) + " " + t.slice(lm.index + lm[0].length)).replace(/^\s*[,;，]\s*|\s*[,;，]\s*$/g, "").trim(); }
+  if(!kind && out.to && !out.place) kind = "sub";
+  // ② 교실 이름: '4-2교실', '4-2반', '4학년 2반 교실', '3층 회의실' (날짜로 잘못 읽지 않게 먼저 뺌)
+  if(!out.place){ const cm = t.match(/(?:^|\s)((?:\d{1,2}\s*-\s*\d{1,2}\s*(?:반\s*)?교실|\d{1,2}\s*-\s*\d{1,2}\s*반|\d\s*학년\s*\d{1,2}\s*반(?:\s*교실)?|\d\s*학년\s*[가-힣]{0,6}(?:연구실|교무실|협의실|회의실)|\d{1,2}\s*층\s*[가-힣]{1,8}(?:실|관|교실)?))(?:에서|으로|로)?(?=\s|,|$)/);
+    if(cm){ out.place = cm[1].replace(/\s+/g, " ").trim(); t = t.replace(cm[0], " ").trim(); } }
   // 날짜 (기간)
   const dm = t.match(SM_DATE_RE); if(dm){ const rg = looseRange(dm[0].replace(/\([월화수목금토일]\)/g,"").replace(/\s*까지$/,"")); if(rg){ out.date = rg[0]; out.date2 = rg[1] !== rg[0] ? rg[1] : ""; t = (t.slice(0, dm.index) + " " + t.slice(dm.index + dm[0].length)).trim(); } }
   // 요일: '금요일', '다음주 화요일'
@@ -1376,16 +1384,22 @@ function smartParse(raw, defKind){ if(defKind) smDef = defKind; else smDef = nul
   if(kind === "att" && !out.akind && out.reason) out.akind = "결석";
   if(kind === "att" && !out.reason && out.akind) out.reason = "질병";
   // 받는 곳·장소
-  if(kind === "sub"){ const m = t.match(/(?:^|\s)([가-힣A-Za-z]{1,10}(?:부|실|청|과|팀|센터)(?:에|로)?)$/) || t.match(/(?:^|\s)([가-힣]{1,10}(?:부|실|청|과|팀|센터))(?:에|로)?\s/); if(m){ out.to = m[1].replace(/(에|로)$/,""); t = t.replace(m[1], " ").trim(); } }
-  if(kind === "meet" || kind === "event"){ const m = t.match(/(?:^|\s)([가-힣0-9A-Za-z]{1,12}(?:실|관|강당|교실|운동장|도서관|체육관|회의실))(?:에서)?(?=\s|$)/); if(m){ out.place = m[1]; t = t.replace(m[0], " ").trim(); } }
-  out.rest = t.replace(/\s+/g, " ").replace(/^[,·\-–]\s*|\s*[,·\-–]$/g, "").trim();
+  if(kind === "sub" && !out.to){ const m = t.match(/(?:^|\s)([가-힣A-Za-z]{1,10}(?:부|실|청|과|팀|센터)(?:에|로)?)$/) || t.match(/(?:^|\s)([가-힣]{1,10}(?:부|실|청|과|팀|센터))(?:에|로)?\s/); if(m){ out.to = m[1].replace(/(에|로)$/,""); t = t.replace(m[1], " ").trim(); } }
+  if((kind === "meet" || kind === "event") && !out.place){ const m = t.match(/(?:^|\s)([가-힣0-9A-Za-z]{1,12}(?:실|관|강당|교실|운동장|도서관|체육관|회의실|강의실|시청각실|연구실|급식소|놀이터|정문|후문))(?:에서)?(?=\s|$)/) || t.match(/(?:^|\s)([가-힣0-9A-Za-z]{2,12})에서(?=\s|$)/); if(m){ out.place = m[1]; t = t.replace(m[0], " ").trim(); } }
+  // 장소를 못 쓰는 종류(할 일·제출·학생 기록 등)는: 할 일·제출이면 메모(비고)로, 나머지는 내용으로 돌려놓기
+  if(out.place && !["meet","event"].includes(kind)){ if(kind === "task" || kind === "sub") out.note = `장소: ${out.place}`; else t = `${t} ${out.place}`; out.place = ""; }
+  if(out.to && kind !== "sub"){ out.note = [out.note, `받는 곳: ${out.to}`].filter(Boolean).join(" · "); out.to = ""; }
+  t = t.replace(/\s+([,;，])/g, "$1").replace(/([,;，])(?:\s*[,;，])+/g, "$1");
+  // 쉼표 뒤는 덧붙이는 말 → 회의·행사·할 일·제출에선 메모로
+  if(["meet","event","task","sub"].includes(kind)){ const ci = t.search(/[,;，]/); if(ci > 0){ const extra = t.slice(ci+1).trim(); t = t.slice(0, ci); if(extra) out.note = [out.note, extra].filter(Boolean).join(" · "); } }
+  out.rest = t.replace(/\s+/g, " ").replace(/^[,·\-–;，]\s*|\s*[,·\-–;，]$/g, "").trim();
   return out; }
 function smartDesc(o){ if(!o) return ""; const bits = [`<b>${SM_LABEL[o.kind]}</b>`];
   if(o.sids.length) bits.push(o.sids.map(id => esc(sname(id))).join(", "));
   if(o.date) bits.push(o.date2 ? `${md(o.date)} ~ ${md(o.date2)}` : md(o.date)); else bits.push(`<span class="muted">날짜 없음 → ${o.kind==="att"||o.kind==="rec"||o.kind==="counsel"||o.kind==="memo"?"오늘":"오늘"}</span>`);
   if(o.time) bits.push(o.time);
   if(o.kind === "att") bits.push(`${o.reason==="체험학습"?"교외체험학습":o.reason}${o.akind}${o.periods.length?` · ${o.periods.join("·")}교시`:""}`);
-  if(o.to) bits.push(`받는 곳 ${esc(o.to)}`); if(o.place) bits.push(`장소 ${esc(o.place)}`);
+  if(o.to) bits.push(`받는 곳 <b>${esc(o.to)}</b>`); if(o.place) bits.push(`장소 <b>${esc(o.place)}</b>`); if(o.note) bits.push(`메모 ${esc(o.note)}`);
   if(o.rest) bits.push(`${o.kind==="att"?"내용":o.kind==="rec"||o.kind==="counsel"||o.kind==="memo"?"내용":"이름"}: ${esc(o.rest)}`);
   const need = smartNeed(o); return bits.join(" · ") + (need ? ` <span class="sm-need">${need}</span>` : ""); }
 function smartNeed(o){ if(["att","rec","counsel"].includes(o.kind) && !o.sids.length) return "학생 이름을 넣어 주세요";
@@ -1399,10 +1413,10 @@ function smartWorkLine(){ const d = smWorkDef(), nm = {all:"업무", task:"업�
 IN.qkLine = el => { const pv = $("#qkLinePv"); if(!pv) return; const o = smartParse(el.value, el.dataset.def); pv.innerHTML = o ? "→ " + smartDesc(o) : `<span class="muted">예: ${esc(pv.dataset.ex || "홍길동 11/25 질병조퇴 3교시 후 · 제출 교육과정 성찰결과 11/27 교무부 · 회의 학년협의회 내일 3시 연구실")}</span>`; };
 A.qkLineSave = () => { const el = $("#qkLine"), o = smartParse(el && el.value, el && el.dataset.def); if(!o) return el && el.focus(); const need = smartNeed(o); if(need){ toast(need); el.focus(); return; }
   const d = o.date || today(), title = o.rest; let msg = "";
-  if(o.kind === "task"){ (S.tasks ||= []).push({id:uid(), title, due:d, cat:"기타", note:"", done:false, doneAt:"", created:today()}); msg = `할 일 '${title}' (${md(d)})`; }
-  else if(o.kind === "meet"){ const mk = meetKinds().find(k => title.includes(k)) || "기타"; (S.meetings ||= []).push({id:uid(), date:d, time:o.time, kind:mk, title, place:o.place, memo:"", agenda:"", notes:"", todo:"", sent:0}); msg = `회의 '${title}' (${md(d)}${o.time?" "+o.time:""})`; }
-  else if(o.kind === "sub"){ (S.submits ||= []).push({id:uid(), title, due:d, to:o.to, how:"", note:"", done:false, doneAt:""}); msg = `제출 '${title}' (마감 ${md(d)}${o.to?" · "+o.to:""})`; }
-  else if(o.kind === "event"){ const type = EV_TYPES.find(x => title.includes(x.replace(/ /g,""))) || "학급 행사"; S.events.push({id:uid(), date:d, time:o.time, title, type, host:"", place:o.place || "우리 교실", note:"", checklist:defaultChecklist(type)}); msg = `행사 '${title}' (${md(d)})`; }
+  if(o.kind === "task"){ (S.tasks ||= []).push({id:uid(), title, due:d, cat:"기타", note:o.note||"", done:false, doneAt:"", created:today()}); msg = `할 일 '${title}' (${md(d)})`; }
+  else if(o.kind === "meet"){ const mk = meetKinds().find(k => title.includes(k)) || "기타"; (S.meetings ||= []).push({id:uid(), date:d, time:o.time, kind:mk, title, place:o.place, memo:o.note||"", agenda:"", notes:"", todo:"", sent:0}); msg = `회의 '${title}' (${md(d)}${o.time?" "+o.time:""})`; }
+  else if(o.kind === "sub"){ (S.submits ||= []).push({id:uid(), title, due:d, to:o.to, how:"", note:o.note||"", done:false, doneAt:""}); msg = `제출 '${title}' (마감 ${md(d)}${o.to?" · "+o.to:""})`; }
+  else if(o.kind === "event"){ const type = EV_TYPES.find(x => title.includes(x.replace(/ /g,""))) || "학급 행사"; S.events.push({id:uid(), date:d, time:o.time, title, type, host:"", place:o.place || "우리 교실", note:o.note||"", checklist:defaultChecklist(type)}); msg = `행사 '${title}' (${md(d)})`; }
   else if(o.kind === "counsel"){ const ses = o.sids.length > 1 ? uid() : undefined; o.sids.forEach(id => (S.counsels ||= []).push({...csBlank(id), date:d, content:nameFill(o.rest, id), grp:ses, ses})); msg = `${o.sids.map(sname).join(", ")} 상담`; }
   else if(o.kind === "rec"){ o.sids.forEach(sid => S.records.push({id:uid(), sid, date:d, cat:REC_CATS[0], text:nameFill(o.rest, sid), when:"", subj:""})); msg = `${o.sids.map(sname).join(", ")} 학생 기록`; }
   else if(o.kind === "memo"){ S.memos.push({id:uid(), title:o.rest.slice(0,30), body:o.rest, date:d, pinned:false, updated:Date.now()}); msg = "메모"; }
