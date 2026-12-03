@@ -123,6 +123,7 @@ label.f,div.f{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:
 .g-names>div{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
 .g-miss{background:var(--miss-soft,#eef1f5)}.g-nm-done{border-color:var(--accent);color:var(--accent-ink)}
 .g-nm{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:1px 9px;white-space:nowrap}
+.att-lk{display:inline-flex;gap:4px;flex:1;min-width:220px;max-width:460px}.att-lk-in{flex:1;min-width:0;font-size:13px;padding:5px 8px}.att-link .att-o{text-decoration:none}.att-link{border-color:var(--accent-soft)}
 .att-row{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.att-box{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0;grid-column:1/-1}
 .att-chip{display:inline-flex;align-items:center;gap:3px;max-width:260px;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:3px 8px;font:inherit;font-size:12.5px;color:var(--ink);cursor:pointer}
 .att-chip:hover{border-color:var(--accent)}.att-chip.ed{padding:0;cursor:default}.att-chip .att-o{border:0;background:transparent;font:inherit;color:inherit;padding:4px 4px 4px 8px;cursor:pointer;display:inline-flex;gap:3px;align-items:center;min-width:0}
@@ -848,7 +849,7 @@ A.calWReset = () => { LOOK.calw = 0; saveLook(); render(); };
 A.lookAccent = el => { LOOK.accent = el.dataset.v; saveLook(); render(); };
 A.lookTone = el => { LOOK.tone = el.dataset.v; saveLook(); render(); };
 A.lookMode = el => { LOOK.mode = el.dataset.v; saveLook(); render(); };
-const APP_VER = "2026.12.02-2";
+const APP_VER = "2026.12.03-1";
 const LOGO_SVG = `<svg class="brand-logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" style="fill:var(--brand,#1F6E8C)"/><g transform="translate(256 258) scale(1.13) translate(-256 -258)"><rect x="140" y="112" width="232" height="292" rx="30" fill="#FFFFFF"/><rect x="140" y="112" width="44" height="292" rx="22" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 18%, #fff)"/><rect x="162" y="112" width="22" height="292" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 18%, #fff)"/><path d="M318 112 H352 V214 L335 198 L318 214 Z" fill="#F2B84B"/><path d="M212 196 L236 220 L284 168" fill="none" style="stroke:var(--accent-ink,#1F6E8C)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/><rect x="212" y="262" width="124" height="16" rx="8" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 45%, #fff)"/><rect x="212" y="306" width="96" height="16" rx="8" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 45%, #fff)"/><rect x="212" y="350" width="112" height="16" rx="8" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 26%, #fff)"/></g></svg>`;
 let storageOK = true;
 /* 학급 여러 개: 학급마다 따로 저장한다. 처음 학급(c1)은 예전 저장 위치를 그대로 쓴다 */
@@ -1346,6 +1347,15 @@ function smPick(list, title, rules, def, coin){ const T = smNz(title), L = list.
 const smMeetKind = (t, c) => c ? (meetKinds().find(k => smNz(k) === smNz(c)) || c) : smPick(meetKinds(), t, [[/동학년|학년\s*(협의|회의)/, "학년협의회"],[/교직원|전체\s*회의|직원\s*회의|교무\s*회의/, "교직원회의"],[/전학공|전문적\s*학습|학습\s*공동체/, "전학공"],[/위원회|부서|부장\s*회의|업무\s*협의/, "부서·위원회"],[/학부모|상담\s*주간|학운위|학교\s*운영\s*위원/, "학부모"]], "기타", /((?:[가-힣]{1,8}\s)?[가-힣]{0,8}(?:협의회|위원회|연수|워크숍|세미나|간담회))/);
 const smTaskCat = (t, c) => c ? (taskCats().find(k => smNz(k) === smNz(c)) || c) : smPick(taskCats(), t, [[/공문|보고|에듀파인|업무\s*포털|나이스|제출|결과\s*보고|계획서/, "공문·보고"],[/행사|운동회|축제|체험|발표회|학예회|졸업식|입학식/, "행사"],[/동학년|학년/, "학년"],[/학급|우리\s*반|교실|안내장|알림장|가정\s*통신|환경\s*정리|자리|청소/, "학급"]], "기타");
 const smEvType = (t, c) => c ? (EV_TYPES.find(k => smNz(k) === smNz(c)) || "기타") : smPick(EV_TYPES, t, [[/강사|초청|외부\s*강사|특강|체험\s*수업/, "강사 초청"],[/현장\s*체험|견학|소풍|수련|체험\s*학습/, "현장체험"],[/학부모|공개\s*수업|상담\s*주간|참관/, "학부모"]], "학급 행사");
+/* 회의: 분류로 쓴 말은 이름에서 뺌. '학년협의회 수업 나눔' → 분류 학년협의회, 이름 '수업 나눔'. 이름이 비면 분류 이름을 그대로 씀 */
+function smMeetSplit(title, c){ const kind = smMeetKind(title, c); if(c || kind === "기타") return [kind, title];
+  const flex = k => new RegExp(smNz(k).split("").map(ch => ch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("[\\s·.]*"));
+  let t2 = title; const byName = flex(kind);
+  if(byName.test(t2)) t2 = t2.replace(byName, " ");
+  else { const syn = {"학년협의회": /동학년\s*(?:협의회?|회의)|학년\s*(?:협의회?|회의)/, "교직원회의": /(?:전체\s*)?(?:교직원|직원|교무)\s*회의/, "전학공": /전문적\s*학습\s*공동체|학습\s*공동체|전학공/}[kind]; if(syn) t2 = t2.replace(syn, " "); }
+  t2 = t2.replace(/\s+/g, " ").replace(/^[\s,·\-–:]+|[\s,·\-–:]+$/g, "").trim();
+  if(t2.length <= 2 || /^(전체|정기|임시|월례|주간|긴급|\d+\s*차|\d+\s*월)$/.test(t2)) t2 = "";   // '전체'만 남으면 이름으로 쓰지 않음
+  return [kind, t2 || kind]; }
 let smDef = null;   // 한 줄 입력이 종류를 못 정할 때 쓸 기본값 (업무 관리 탭에서 지정)
 function smartParse(raw, defKind){ if(defKind) smDef = defKind; else smDef = null;
   let t = String(raw||"").replace(/\s+/g, " ").trim(); if(!t) return null;
@@ -1408,9 +1418,9 @@ function smartDesc(o){ if(!o) return ""; const bits = [`<b>${SM_LABEL[o.kind]}</
   if(o.date) bits.push(o.date2 ? `${md(o.date)} ~ ${md(o.date2)}` : md(o.date)); else bits.push(`<span class="muted">날짜 없음 → ${o.kind==="att"||o.kind==="rec"||o.kind==="counsel"||o.kind==="memo"?"오늘":"오늘"}</span>`);
   if(o.time) bits.push(o.time);
   if(o.kind === "att") bits.push(`${o.reason==="체험학습"?"교외체험학습":o.reason}${o.akind}${o.periods.length?` · ${o.periods.join("·")}교시`:""}`);
-  if(o.rest || o.cat){ const c = o.kind === "task" ? smTaskCat(o.rest, o.cat) : o.kind === "meet" ? smMeetKind(o.rest, o.cat) : o.kind === "event" ? smEvType(o.rest, o.cat) : ""; if(c) bits.push(`분류 <b>${esc(c)}</b>`); }
+  if(o.rest || o.cat){ if(o.kind === "meet"){ const [mk, mt] = smMeetSplit(o.rest, o.cat); o._mt = mt; } const c = o.kind === "task" ? smTaskCat(o.rest, o.cat) : o.kind === "meet" ? smMeetKind(o.rest, o.cat) : o.kind === "event" ? smEvType(o.rest, o.cat) : ""; if(c) bits.push(`분류 <b>${esc(c)}</b>`); }
   if(o.to) bits.push(`받는 곳 <b>${esc(o.to)}</b>`); if(o.place) bits.push(`장소 <b>${esc(o.place)}</b>`); if(o.note) bits.push(`메모 ${esc(o.note)}`);
-  if(o.rest) bits.push(`${o.kind==="att"?"내용":o.kind==="rec"||o.kind==="counsel"||o.kind==="memo"?"내용":"이름"}: ${esc(o.rest)}`);
+  if(o.rest) bits.push(o.kind === "meet" ? `이름: ${esc(o._mt || o.rest)}` : `${o.kind==="att"?"내용":o.kind==="rec"||o.kind==="counsel"||o.kind==="memo"?"내용":"이름"}: ${esc(o.rest)}`);
   const need = smartNeed(o); return bits.join(" · ") + (need ? ` <span class="sm-need">${need}</span>` : ""); }
 function smartNeed(o){ if(["att","rec","counsel"].includes(o.kind) && !o.sids.length) return "학생 이름을 넣어 주세요";
   if(["task","meet","sub","event"].includes(o.kind) && !o.rest) return "이름(내용)을 넣어 주세요";
@@ -1420,19 +1430,22 @@ function smartWorkLine(){ const d = smWorkDef(), nm = {all:"업무", task:"업�
   const ex = {all:"학부모 안내장 금요일 · 회의 학년협의회 내일 3시 연구실 · 교육과정 성찰결과 11/27 교무부", task:"학부모 안내장 만들기 금요일 · 생활기록부 점검 다음주 화요일", meet:"학년협의회 내일 3시 연구실 · 12/2 15:30 전체 교직원 회의 강당", sub:"교육과정 성찰결과 11/27 교무부 · 출결 통계 금요일 행정실"}[d];
   return `<div class="card qk-line" style="margin-bottom:12px"><div class="row" style="gap:6px;flex-wrap:nowrap"><input type="text" id="qkLine" data-def="${d}" placeholder="✨ 한 줄로 쓰면 알아서 넣어요 (기본: ${nm}${d==="all"?" · 맨 앞에 '회의', '제출'을 쓰면 그쪽으로":""})" data-in="qkLine" data-enter="qkLineSave" autocomplete="off" style="flex:1;min-width:0"><button class="btn pri" data-act="qkLineSave">넣기</button></div>
     <div class="small qk-line-pv" id="qkLinePv" data-ex="${esc(ex)}"><span class="muted">예: ${esc(ex)}</span></div></div>`; }
-IN.qkLine = el => { const pv = $("#qkLinePv"); if(!pv) return; const o = smartParse(el.value, el.dataset.def); pv.innerHTML = o ? "→ " + smartDesc(o) : `<span class="muted">예: ${esc(pv.dataset.ex || "홍길동 11/25 질병조퇴 3교시 후 · 제출 교육과정 성찰결과 11/27 교무부 · 회의 학년협의회 내일 3시 연구실")}</span>`; };
-A.qkLineSave = () => { const el = $("#qkLine"), o = smartParse(el && el.value, el && el.dataset.def); if(!o) return el && el.focus(); const need = smartNeed(o); if(need){ toast(need); el.focus(); return; }
-  const d = o.date || today(), title = o.rest; let msg = "";
+IN.qkLine = el => { const pv = $("#qkLinePv"); if(!pv) return; const lk = (el.value.match(URL_RE) || []).length, o = smartParse(el.value.replace(URL_RE, " "), el.dataset.def); pv.innerHTML = o ? "→ " + smartDesc(o) + (lk ? ` · 🔗 링크 <b>${lk}개</b>` : "") : `<span class="muted">예: ${esc(pv.dataset.ex || "홍길동 11/25 질병조퇴 3교시 후 · 제출 교육과정 성찰결과 11/27 교무부 · 회의 학년협의회 내일 3시 연구실")}</span>`; };
+A.qkLineSave = () => { const el = $("#qkLine"), links = ((el && el.value) || "").match(URL_RE) || [], o = smartParse(((el && el.value) || "").replace(URL_RE, " "), el && el.dataset.def); if(!o) return el && el.focus(); const need = smartNeed(o); if(need){ toast(need); el.focus(); return; }
+  const d = o.date || today(), title = o.rest; let msg = ""; const n0 = {task:(S.tasks||[]).length, meet:(S.meetings||[]).length, sub:(S.submits||[]).length, event:S.events.length, counsel:(S.counsels||[]).length, rec:S.records.length, memo:S.memos.length};
   if(o.kind === "task"){ (S.tasks ||= []).push({id:uid(), title, due:d, cat:smTaskCat(title, o.cat), note:o.note||"", done:false, doneAt:"", created:today()}); msg = `할 일 '${title}' [${smTaskCat(title, o.cat)}] (${md(d)})`; }
-  else if(o.kind === "meet"){ const mk = smMeetKind(title, o.cat); (S.meetings ||= []).push({id:uid(), date:d, time:o.time, kind:mk, title, place:o.place, memo:o.note||"", agenda:"", notes:"", todo:"", sent:0}); msg = `회의 '${title}' [${mk}] (${md(d)}${o.time?" "+o.time:""})`; }
+  else if(o.kind === "meet"){ const [mk, mt] = smMeetSplit(title, o.cat); (S.meetings ||= []).push({id:uid(), date:d, time:o.time, kind:mk, title:mt, place:o.place, memo:o.note||"", agenda:"", notes:"", todo:"", sent:0}); msg = `회의 '${mt}' [${mk}] (${md(d)}${o.time?" "+o.time:""})`; }
   else if(o.kind === "sub"){ (S.submits ||= []).push({id:uid(), title, due:d, to:o.to, how:"", note:o.note||"", done:false, doneAt:""}); msg = `제출 '${title}' (마감 ${md(d)}${o.to?" · "+o.to:""})`; }
   else if(o.kind === "event"){ const type = smEvType(title, o.cat); S.events.push({id:uid(), date:d, time:o.time, title, type, host:"", place:o.place || "우리 교실", note:o.note||"", checklist:defaultChecklist(type)}); msg = `행사 '${title}' (${md(d)})`; }
   else if(o.kind === "counsel"){ const ses = o.sids.length > 1 ? uid() : undefined; o.sids.forEach(id => (S.counsels ||= []).push({...csBlank(id), date:d, content:nameFill(o.rest, id), grp:ses, ses})); msg = `${o.sids.map(sname).join(", ")} 상담`; }
   else if(o.kind === "rec"){ o.sids.forEach(sid => S.records.push({id:uid(), sid, date:d, cat:REC_CATS[0], text:nameFill(o.rest, sid), when:"", subj:""})); msg = `${o.sids.map(sname).join(", ")} 학생 기록`; }
   else if(o.kind === "memo"){ S.memos.push({id:uid(), title:o.rest.slice(0,30), body:o.rest, date:d, pinned:false, updated:Date.now()}); msg = "메모"; }
   else if(o.kind === "att"){ const to = o.date2 || d, days = []; for(let x = parse(d); ymd(x) <= to; x = addDays(x,1)){ const k = ymd(x); if(isSchoolDay(k)) days.push(k); } if(!days.length) days.push(d);
-    days.forEach(k => { const day = S.attendance[k] ||= {}; o.sids.forEach(sid => { day[sid] = {kind:o.akind, reason:o.reason, note:o.rest, periods: o.akind === "결석" ? [] : o.periods.slice()}; }); });
+    days.forEach(k => { const day = S.attendance[k] ||= {}; o.sids.forEach(sid => { day[sid] = {kind:o.akind, reason:o.reason, note:[o.rest, ...links].filter(Boolean).join(" "), periods: o.akind === "결석" ? [] : o.periods.slice()}; }); });
     msg = `${o.sids.map(sname).join(", ")} ${o.reason==="체험학습"?"체험학습":o.reason}${o.akind} ${days.length > 1 ? days.length+"일" : md(days[0])}`; }
+  if(links.length){ const pre = {task:"task", meet:"meet", sub:"sub", event:"ev", counsel:"cs", rec:"rec", memo:"memo"}[o.kind], arr = {task:S.tasks, meet:S.meetings, sub:S.submits, event:S.events, counsel:S.counsels, rec:S.records, memo:S.memos}[o.kind];
+    if(pre && arr) arr.slice(n0[o.kind]).forEach(x => linkSave(pre + ":" + x.id, links.join(" "))); else if(o.kind === "att"){ /* 출결엔 링크 칸이 없어서 메모에 덧붙임 */ }
+    msg += ` · 🔗 링크 ${links.length}개`; }
   commit(); toast(`넣었어요: ${msg}`); setTimeout(() => { const e = $("#qkLine"); if(e){ e.value = ""; e.focus(); IN.qkLine(e); } }, 0); };
 EN.qkLineSave = () => A.qkLineSave();
 
@@ -1538,7 +1551,9 @@ function enToKo(w){ if(!/^[a-zA-Z]{2,}$/.test(w)) return null;
   return out; }
 const koFixOn = el => !LOOK.noKoFix && el && el.matches && el.matches('input[type=text],input[type=search],input:not([type]),textarea') && !el.closest("[data-noko]");
 let koUndo = null;
-function koFixText(txt, onlyLast){ let changed = false;
+function koFixText(txt, onlyLast){ let changed = false; const isUrlTok = w => /:\/\/|^www\.|[a-z0-9]\.[a-z]|\/|@|^https?$|^http$/i.test(w);
+  if(onlyLast){ const tok = (txt.match(/\S+$/) || [""])[0]; if(isUrlTok(tok)) return null; }
+  else if(/:\/\/|www\./i.test(txt)){ const parts = txt.split(/(\s+)/); let ch = false; const out = parts.map(w => { if(/^\s+$/.test(w) || isUrlTok(w)) return w; const r = w.replace(/[a-zA-Z]+/g, x => { const k = enToKo(x); if(k){ ch = true; return k; } return x; }); return r; }).join(""); return ch ? out : null; }
   const fixed = onlyLast ? txt.replace(/([a-zA-Z]+)$/, w => { const k = enToKo(w); if(k){ changed = true; return k; } return w; })
     : txt.replace(/[a-zA-Z]+/g, w => { const k = enToKo(w); if(k){ changed = true; return k; } return w; });
   return changed ? fixed : null; }
@@ -5567,38 +5582,21 @@ const ATT_FOLDER = GMODE ? "학급일지 첨부파일 (웹앱)" : "학급일지 
 const attList = k => ((S.att||{})[k] || []);
 const fmtSize = n => n >= 1048576 ? (n/1048576).toFixed(1) + "MB" : Math.max(1, Math.round(n/1024)) + "KB";
 const attIcon = (m, n) => /image/.test(m) ? "🖼️" : /pdf/.test(m) || /\.pdf$/i.test(n) ? "📕" : /sheet|excel|\.xlsx?$/i.test(m + n) ? "📗" : /hwp|word|document|\.(hwpx?|docx?)$/i.test(m + n) ? "📘" : /presentation|\.pptx?$/i.test(m + n) ? "📙" : "📄";
-function attChips(k){ const L = attList(k); return L.length ? `<div class="att-row">${L.map((f, i) => `<button type="button" class="att-chip" data-act="attOpen" data-k="${esc(k)}" data-i="${i}" title="눌러서 받기 · ${esc(f.name)}">${attIcon(f.mime, f.name)} <span class="att-nm">${esc(f.name)}</span></button>`).join("")}</div>` : ""; }
+/* 링크도 첨부처럼: {url, name}. 누르면 새 창으로 열림 */
+const URL_RE = /\b((?:https?:\/\/|www\.)[^\s<>"']+[^\s<>"'.,;:!?)\]])/gi;
+const linkFix = u => { u = String(u||"").trim(); if(!u) return ""; if(/^www\./i.test(u)) u = "https://" + u; if(!/^https?:\/\//i.test(u) && /^[\w-]+(\.[\w-]+)+(\/|$)/.test(u)) u = "https://" + u; return /^https?:\/\/[^\s]+$/i.test(u) ? u : ""; };
+const linkName = u => { try{ const x = new URL(u), h = x.hostname.replace(/^www\./, ""); const known = {"docs.google.com":"구글 문서","drive.google.com":"구글 드라이브","forms.gle":"구글 설문","youtube.com":"유튜브","youtu.be":"유튜브","padlet.com":"패들렛","notion.so":"노션","canva.com":"캔바"}; return known[h] || h; }catch(e){ return u.slice(0, 30); } };
+const linkChip = (k, f, i, ed) => `<span class="att-chip ${ed?"ed":""} att-link"><a class="att-o" href="${esc(f.url)}" target="_blank" rel="noopener noreferrer" title="새 창으로 열기 · ${esc(f.url)}">🔗 <span class="att-nm">${esc(f.name || linkName(f.url))}</span></a>${ed ? `<button type="button" class="att-x" data-act="attDel" data-k="${esc(k)}" data-i="${i}" aria-label="링크 빼기">×</button>` : ""}</span>`;
+function attChips(k){ const L = attList(k); return L.length ? `<div class="att-row">${L.map((f, i) => f.url ? linkChip(k, f, i, false) : `<button type="button" class="att-chip" data-act="attOpen" data-k="${esc(k)}" data-i="${i}" title="눌러서 받기 · ${esc(f.name)}">${attIcon(f.mime, f.name)} <span class="att-nm">${esc(f.name)}</span></button>`).join("")}</div>` : ""; }
 function attHtml(k){ const L = attList(k);
-  return `<div class="att-box">${L.map((f, i) => `<span class="att-chip ed"><button type="button" class="att-o" data-act="attOpen" data-k="${esc(k)}" data-i="${i}" title="눌러서 받기">${attIcon(f.mime, f.name)} <span class="att-nm">${esc(f.name)}</span> <span class="muted small">${fmtSize(f.size||0)}</span></button><button type="button" class="att-x" data-act="attDel" data-k="${esc(k)}" data-i="${i}" aria-label="${esc(f.name)} 빼기">×</button></span>`).join("")}<button type="button" class="btn sm ghost att-add" data-act="attAdd" data-k="${esc(k)}">📎 파일 붙이기</button></div>`; }
-async function attFolder(){ if(SY.attFid) return SY.attFid; let id = await drv.findFolder(ATT_FOLDER); if(!id) id = await drv.createFolder(ATT_FOLDER); SY.attFid = id; saveSY(); return id; }
-const blobB64 = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1] || ""); r.onerror = rej; r.readAsDataURL(b); });
-const b64Blob = (b64, type) => { const bin = atob(String(b64).replace(/-/g,"+").replace(/_/g,"/")), u = new Uint8Array(bin.length); for(let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Blob([u], {type: type || "application/octet-stream"}); };
-async function attUpload(fid, f){ const mime = f.type || "application/octet-stream";
-  if(GMODE){ if(f.size <= 5*1024*1024){ const b = "cba" + Date.now(), meta = JSON.stringify({name:f.name, parents:[fid]});
-      const body = new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${b}\r\nContent-Type: ${mime}\r\n\r\n`, f, `\r\n--${b}--`]);
-      return (await (await gfetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {method:"POST", headers:{"Content-Type":`multipart/related; boundary=${b}`}, body})).json()).id; }
-    const r = await gfetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id", {method:"POST", headers:{"Content-Type":"application/json; charset=UTF-8", "X-Upload-Content-Type":mime}, body:JSON.stringify({name:f.name, parents:[fid]})});
-    const loc = r.headers.get("Location"); if(!loc) throw {code:"http_upload", message:"큰 파일 올리기를 시작하지 못했어요"};
-    return (await (await gfetch(loc, {method:"PUT", headers:{"Content-Type":mime}, body:f})).json()).id; }
-  const r = await gd("create_file", {title:f.name, parentId:fid, base64Content: await blobB64(f), contentMimeType:mime, disableConversionToGoogleType:true}); return r && (r.id || (r.file && r.file.id)); }
-async function attDownload(f){ if(GMODE) return await (await gfetch(`${GAPI}/${f.fid}?alt=media`)).blob(); const r = await gd("download_file_content", {fileId:f.fid}); return b64Blob(r.content || r.data || "", f.mime); }
-let attBusy = false;
-A.attAdd = el => { const k = el.dataset.k; if(liveS){ toast("지난 학년도 기록에는 붙일 수 없어요"); return; }
-  if(GMODE && !gTokenOk()){ toast("구글 로그인 뒤 '📎 파일 붙이기'를 한 번 더 눌러 주세요"); setTimeout(() => gLogin("attReady"), 600); return; }
-  const inp = document.createElement("input"); inp.type = "file"; inp.multiple = true; inp.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0"; document.body.appendChild(inp);
-  inp.onchange = async () => { const files = [...inp.files]; inp.remove(); if(!files.length || attBusy) return;
-    const big = files.filter(f => f.size > ATT_MAX); if(big.length){ toast(`${big[0].name}: ${fmtSize(ATT_MAX)}보다 큰 파일은 못 올려요`); }
-    const ok = files.filter(f => f.size <= ATT_MAX); if(!ok.length) return;
-    if(!GMODE && !hasClaude() && !(await waitClaude(6000))){ toast("드라이브에 연결할 수 없어요. 설정에서 드라이브 연결을 확인해 주세요"); return; }
-    attBusy = true; let n = 0;
-    try{ const fid = await attFolder();
-      for(const f of ok){ toast(`올리는 중… ${f.name}`); let id; try{ id = await attUpload(fid, f); }catch(e){ if(e && /not.?found|404/i.test(String(e.code||e.message||""))){ SY.attFid = ""; id = await attUpload(await attFolder(), f); } else throw e; }
-        if(!id) throw {message:"파일 번호를 받지 못했어요"}; S.att ||= {}; (S.att[k] ||= []).push({fid:id, name:f.name, size:f.size, mime:f.type||"", at:Date.now()}); n++; commit(); }
-      toast(n > 1 ? `파일 ${n}개를 붙였어요` : "파일을 붙였어요"); }
-    catch(e){ const c = e && e.code; toast(c === "needs_login" ? "구글 로그인이 필요해요. 다시 눌러 주세요" : c === "not_granted" || c === "server_not_connected" ? "드라이브 연결을 허락해 주세요" : "올리지 못했어요: " + String((e && (e.message || e.code)) || e).slice(0, 80)); if(c === "needs_login") setTimeout(() => gLogin("attReady"), 800); }
-    finally{ attBusy = false; } };
-  inp.click(); };
-A.attReady = () => toast("로그인됐어요. '📎 파일 붙이기'를 다시 눌러 주세요");
+  return `<div class="att-box">${L.map((f, i) => f.url ? linkChip(k, f, i, true) : `<span class="att-chip ed"><button type="button" class="att-o" data-act="attOpen" data-k="${esc(k)}" data-i="${i}" title="눌러서 받기">${attIcon(f.mime, f.name)} <span class="att-nm">${esc(f.name)}</span> <span class="muted small">${fmtSize(f.size||0)}</span></button><button type="button" class="att-x" data-act="attDel" data-k="${esc(k)}" data-i="${i}" aria-label="${esc(f.name)} 빼기">×</button></span>`).join("")}<button type="button" class="btn sm ghost att-add" data-act="attAdd" data-k="${esc(k)}">📎 파일 붙이기</button>
+    <span class="att-lk"><input type="text" class="att-lk-in" data-noko data-k="${esc(k)}" data-enter="linkAdd" placeholder="🔗 링크 붙여넣기 (이름 띄우고 주소도 돼요)" autocomplete="off" inputmode="url"><button type="button" class="btn sm" data-act="linkAdd" data-k="${esc(k)}">링크 넣기</button></span></div>`; }
+function linkSave(k, raw){ raw = String(raw||"").trim(); if(!raw) return 0; const urls = raw.match(URL_RE) || (linkFix(raw) ? [raw] : []); if(!urls.length) return -1;
+  const nm = urls.length === 1 ? raw.replace(urls[0], "").replace(/[:：\-–|]\s*$/, "").trim() : ""; S.att ||= {}; const L = (S.att[k] ||= []); let n = 0;
+  urls.forEach(u => { const url = linkFix(u); if(url && !L.some(x => x.url === url)){ L.push({url, name: nm.slice(0, 40) || linkName(url), at: Date.now()}); n++; } }); return n; }
+A.linkAdd = el => { const k = el.dataset.k, inp = el.classList.contains("att-lk-in") ? el : el.parentElement.querySelector(".att-lk-in"); const r = linkSave(k, inp.value);
+  if(r < 0){ toast("링크 주소를 못 찾았어요 (예: https://… 또는 www.…)"); inp.focus(); return; } if(!r){ toast("이미 넣은 링크예요"); return; } commit(); toast("링크를 넣었어요"); };
+EN.linkAdd = el => A.linkAdd(el);
 A.attOpen = async el => { const f = attList(el.dataset.k)[Number(el.dataset.i)]; if(!f) return;
   if(GMODE && !gTokenOk()){ toast("구글 로그인 뒤 파일을 다시 눌러 주세요"); setTimeout(() => gLogin("attReady"), 600); return; }
   toast("파일을 받는 중…"); try{ const b = await attDownload(f); await saveFile(f.name, b); }
