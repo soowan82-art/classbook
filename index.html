@@ -5597,6 +5597,35 @@ function linkSave(k, raw){ raw = String(raw||"").trim(); if(!raw) return 0; cons
 A.linkAdd = el => { const k = el.dataset.k, inp = el.classList.contains("att-lk-in") ? el : el.parentElement.querySelector(".att-lk-in"); const r = linkSave(k, inp.value);
   if(r < 0){ toast("링크 주소를 못 찾았어요 (예: https://… 또는 www.…)"); inp.focus(); return; } if(!r){ toast("이미 넣은 링크예요"); return; } commit(); toast("링크를 넣었어요"); };
 EN.linkAdd = el => A.linkAdd(el);
+async function attFolder(){ if(SY.attFid) return SY.attFid; let id = await drv.findFolder(ATT_FOLDER); if(!id) id = await drv.createFolder(ATT_FOLDER); SY.attFid = id; saveSY(); return id; }
+const blobB64 = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1] || ""); r.onerror = rej; r.readAsDataURL(b); });
+const b64Blob = (b64, type) => { const bin = atob(String(b64).replace(/-/g,"+").replace(/_/g,"/")), u = new Uint8Array(bin.length); for(let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Blob([u], {type: type || "application/octet-stream"}); };
+async function attUpload(fid, f){ const mime = f.type || "application/octet-stream";
+  if(GMODE){ if(f.size <= 5*1024*1024){ const b = "cba" + Date.now(), meta = JSON.stringify({name:f.name, parents:[fid]});
+      const body = new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${b}\r\nContent-Type: ${mime}\r\n\r\n`, f, `\r\n--${b}--`]);
+      return (await (await gfetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {method:"POST", headers:{"Content-Type":`multipart/related; boundary=${b}`}, body})).json()).id; }
+    const r = await gfetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id", {method:"POST", headers:{"Content-Type":"application/json; charset=UTF-8", "X-Upload-Content-Type":mime}, body:JSON.stringify({name:f.name, parents:[fid]})});
+    const loc = r.headers.get("Location"); if(!loc) throw {code:"http_upload", message:"큰 파일 올리기를 시작하지 못했어요"};
+    return (await (await gfetch(loc, {method:"PUT", headers:{"Content-Type":mime}, body:f})).json()).id; }
+  const r = await gd("create_file", {title:f.name, parentId:fid, base64Content: await blobB64(f), contentMimeType:mime, disableConversionToGoogleType:true}); return r && (r.id || (r.file && r.file.id)); }
+async function attDownload(f){ if(GMODE) return await (await gfetch(`${GAPI}/${f.fid}?alt=media`)).blob(); const r = await gd("download_file_content", {fileId:f.fid}); return b64Blob(r.content || r.data || "", f.mime); }
+let attBusy = false;
+A.attAdd = el => { const k = el.dataset.k; if(liveS){ toast("지난 학년도 기록에는 붙일 수 없어요"); return; }
+  if(GMODE && !gTokenOk()){ toast("구글 로그인 뒤 '📎 파일 붙이기'를 한 번 더 눌러 주세요"); setTimeout(() => gLogin("attReady"), 600); return; }
+  const inp = document.createElement("input"); inp.type = "file"; inp.multiple = true; inp.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0"; document.body.appendChild(inp);
+  inp.onchange = async () => { const files = [...inp.files]; inp.remove(); if(!files.length || attBusy) return;
+    const big = files.filter(f => f.size > ATT_MAX); if(big.length){ toast(`${big[0].name}: ${fmtSize(ATT_MAX)}보다 큰 파일은 못 올려요`); }
+    const ok = files.filter(f => f.size <= ATT_MAX); if(!ok.length) return;
+    if(!GMODE && !hasClaude() && !(await waitClaude(6000))){ toast("드라이브에 연결할 수 없어요. 설정에서 드라이브 연결을 확인해 주세요"); return; }
+    attBusy = true; let n = 0;
+    try{ const fid = await attFolder();
+      for(const f of ok){ toast(`올리는 중… ${f.name}`); let id; try{ id = await attUpload(fid, f); }catch(e){ if(e && /not.?found|404/i.test(String(e.code||e.message||""))){ SY.attFid = ""; id = await attUpload(await attFolder(), f); } else throw e; }
+        if(!id) throw {message:"파일 번호를 받지 못했어요"}; S.att ||= {}; (S.att[k] ||= []).push({fid:id, name:f.name, size:f.size, mime:f.type||"", at:Date.now()}); n++; commit(); }
+      toast(n > 1 ? `파일 ${n}개를 붙였어요` : "파일을 붙였어요"); }
+    catch(e){ const c = e && e.code; toast(c === "needs_login" ? "구글 로그인이 필요해요. 다시 눌러 주세요" : c === "not_granted" || c === "server_not_connected" ? "드라이브 연결을 허락해 주세요" : "올리지 못했어요: " + String((e && (e.message || e.code)) || e).slice(0, 80)); if(c === "needs_login") setTimeout(() => gLogin("attReady"), 800); }
+    finally{ attBusy = false; } };
+  inp.click(); };
+A.attReady = () => toast("로그인됐어요. '📎 파일 붙이기'를 다시 눌러 주세요");
 A.attOpen = async el => { const f = attList(el.dataset.k)[Number(el.dataset.i)]; if(!f) return;
   if(GMODE && !gTokenOk()){ toast("구글 로그인 뒤 파일을 다시 눌러 주세요"); setTimeout(() => gLogin("attReady"), 600); return; }
   toast("파일을 받는 중…"); try{ const b = await attDownload(f); await saveFile(f.name, b); }
