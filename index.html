@@ -496,6 +496,20 @@ label.f .combo select{flex:1}
 .wkend .half+.half{border-top:1px solid var(--line)}
 .wkend .half .add{border-radius:0}
 .wkend .half:last-child .add{border-radius:0 0 12px 12px}
+/* 주 보기 가로 줄: 요일마다 한 줄 — [요일] [일정·기록이 옆으로] [할 일] */
+.week.rows{display:flex;flex-direction:column;gap:8px}
+.week.rows .day,.week.rows .wkend .half{display:grid;grid-template-columns:96px minmax(0,1fr) minmax(220px,300px);grid-template-areas:"h t d" "h t a";min-height:0}
+.week.rows .day.wkend{display:flex;flex-direction:column}
+.week.rows .wkend .half{min-height:0}
+.week.rows .dh,.week.rows .dh-btn{grid-area:h;flex-direction:column;justify-content:center;align-items:flex-start;gap:2px;border-bottom:0;border-right:1px solid var(--line);padding:10px 12px}
+.week.rows .tags{grid-area:t;flex-direction:row;flex-wrap:wrap;align-content:flex-start;padding:8px 10px;min-height:44px}
+.week.rows .tags .dtag{width:auto;max-width:340px}
+.week.rows .todos{grid-area:d;border-left:1px dashed var(--line);margin:0;padding:6px 10px}
+.week.rows .add{grid-area:a;border-left:1px dashed var(--line);border-radius:0 0 12px 0}
+.week.rows .wkend .half .add{border-radius:0}
+.wdir button{white-space:nowrap}
+.week.rows .day,.week.rows .wkend .half{grid-template-rows:1fr auto}.week.rows .add{align-self:end}
+.week.rows .tt-mini{display:flex;flex-direction:row;flex-wrap:wrap;gap:4px 10px;width:100%}.week.rows .tt-mrow{white-space:nowrap}
 .sat{color:var(--accent-ink)} .sun,.holi{color:var(--bad)}
 
 /* 출석 */
@@ -750,6 +764,9 @@ body.col-dragging{cursor:col-resize;user-select:none}.t th.col-set{white-space:n
 }
 @media (max-width:480px){
   .week{grid-template-columns:1fr}
+  .week.rows .day,.week.rows .wkend .half{grid-template-columns:1fr;grid-template-areas:"h" "t" "d" "a"}
+  .week.rows .dh,.week.rows .dh-btn{flex-direction:row;justify-content:space-between;border-right:0;border-bottom:1px solid var(--line)}
+  .week.rows .todos,.week.rows .add{border-left:0}
   .cell{min-height:56px}
   .cal:not(.cal-wide) .cell .who{font-size:0;gap:0}.cal:not(.cal-wide) .cell .who.more{font-size:10px}
   .cal:not(.cal-wide) .cell .whos{flex-direction:row;flex-wrap:wrap;gap:2px}
@@ -850,7 +867,7 @@ A.calWReset = () => { LOOK.calw = 0; saveLook(); render(); };
 A.lookAccent = el => { LOOK.accent = el.dataset.v; saveLook(); render(); };
 A.lookTone = el => { LOOK.tone = el.dataset.v; saveLook(); render(); };
 A.lookMode = el => { LOOK.mode = el.dataset.v; saveLook(); render(); };
-const APP_VER = "2026.12.03-2";
+const APP_VER = "2026.12.07-1";
 const LOGO_SVG = `<svg class="brand-logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" style="fill:var(--brand,#1F6E8C)"/><g transform="translate(256 258) scale(1.13) translate(-256 -258)"><rect x="140" y="112" width="232" height="292" rx="30" fill="#FFFFFF"/><rect x="140" y="112" width="44" height="292" rx="22" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 18%, #fff)"/><rect x="162" y="112" width="22" height="292" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 18%, #fff)"/><path d="M318 112 H352 V214 L335 198 L318 214 Z" fill="#F2B84B"/><path d="M212 196 L236 220 L284 168" fill="none" style="stroke:var(--accent-ink,#1F6E8C)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/><rect x="212" y="262" width="124" height="16" rx="8" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 45%, #fff)"/><rect x="212" y="306" width="96" height="16" rx="8" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 45%, #fff)"/><rect x="212" y="350" width="112" height="16" rx="8" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 26%, #fff)"/></g></svg>`;
 let storageOK = true;
 /* 학급 여러 개: 학급마다 따로 저장한다. 처음 학급(c1)은 예전 저장 위치를 그대로 쓴다 */
@@ -1875,7 +1892,7 @@ VIEWS.diary = () => {
     const head = (d, cls) => { const dt = parse(d); return `<button class="dh dh-btn" data-act="diaryOpenDay" data-d="${d}" title="이날 크게 보기"><b class="${cls}">${WD[dt.getDay()]}</b><span class="num muted">${dt.getMonth()+1}/${dt.getDate()}</span></button>`; };
     const dayCol = d => `<section class="day ${d===t?"today":""}">${head(d, HOLI[d]?"holi":"")}<div class="tags">${HOLI[d]||!shown("diary","tt")?"":ttMini(d)}${diaryTags(d)}</div><ul class="todos">${diaryTodos(d, d===t).map(x=>todoLi(d,x)).join("")}</ul><input type="text" class="add" placeholder="+ 할 일 추가" data-enter="addTodo" data-date="${d}" id="add-${d}" aria-label="${md(d)} 할 일 추가"></section>`;
     const half = (d, cls) => `<div class="half">${head(d,cls)}<div class="tags">${diaryTags(d)}</div><ul class="todos">${diaryTodos(d, d===t).map(x=>todoLi(d,x)).join("")}</ul><input type="text" class="add" placeholder="+ 할 일 추가" data-enter="addTodo" data-date="${d}" id="add-${d}"></div>`;
-    body = (shown("diary","quick") ? todayQuickCard(days.concat([sat,sun]).includes(t) ? t : ui.diaryDate, "빠른 입력") : "") + `<div class="week">${days.map(dayCol).join("")}<section class="day wkend">${half(sat,"sat")}${half(sun,"sun")}</section></div>
+    body = (shown("diary","quick") ? todayQuickCard(days.concat([sat,sun]).includes(t) ? t : ui.diaryDate, "빠른 입력") : "") + `<div class="week${LOOK.wdir==="row"?" rows":""}">${days.map(dayCol).join("")}<section class="day wkend">${half(sat,"sat")}${half(sun,"sun")}</section></div>
     <div class="card"><div class="spread"><h2>이번 주 메모 · 목표</h2><span class="small muted" id="wmSaved"></span></div>
       <textarea rows="4" data-in="weekMemo" data-week="${wk}" placeholder="이번 주에 기억할 내용이나 목표">${esc(S.weekMemo[wk]||"")}</textarea>${attHtml("week:"+wk)}</div>`;
   } else {
@@ -1890,7 +1907,8 @@ VIEWS.diary = () => {
         ${monthLines(k, evs, att, todos)}</button>`; }).join("")}</div></div>
       <div class="small muted" style="margin-top:10px">날짜를 누르면 그날을 크게 보고 할 일을 적을 수 있어요.</div></div>`;
   }
-  return header("다이어리", sub, seg + nav + showBtn("diary")) + showCfgCard("diary") + body + (shown("diary","upcoming") ? upcomingCard() : "");
+  const wdir = mode==="week" ? `<div class="seg wdir" title="주 보기 모양 (이 기기에 저장)"><button class="${LOOK.wdir!=="row"?"on":""}" data-act="weekDir" data-v="col">▥ 세로</button><button class="${LOOK.wdir==="row"?"on":""}" data-act="weekDir" data-v="row">☰ 가로</button></div>` : "";
+  return header("다이어리", sub, seg + wdir + nav + showBtn("diary")) + showCfgCard("diary") + body + (shown("diary","upcoming") ? upcomingCard() : "");
 };
 function weekOfMonth(mon){ const thu = addDays(mon,3); return Math.ceil(thu.getDate()/7); }
 A.goEvent = () => { location.hash = "events"; };
@@ -1900,6 +1918,8 @@ A.goRecords = () => { ui.recSel = "all"; ui.recCat = "전체"; location.hash = "
 A.goCounsel = el => { if(el && el.dataset.s) ui.csSel = el.dataset.s; location.hash = "counsel"; };
 A.goAtt = el => { ui.attDay = el.dataset.d; ui.attMonth = el.dataset.d.slice(0,7); ui.attView = "day"; location.hash = "attendance"; };
 A.diaryMode = el => { ui.diaryMode = el.dataset.v; render(); };
+/* 주 보기: 요일을 세로 칸(▥)으로 / 가로 줄(☰)로 — 이 기기에 저장 */
+A.weekDir = el => { LOOK.wdir = el.dataset.v; saveLook(); render(); };
 A.diaryOpenDay = el => { ui.diaryDate = el.dataset.d; ui.diaryMode = "day"; render(); $("#main").scrollTop = 0; };
 A.diaryMove = el => { const n = Number(el.dataset.n); if(n===0){ ui.diaryDate = today(); render(); return; }
   const d = parse(ui.diaryDate);
