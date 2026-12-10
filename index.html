@@ -490,6 +490,7 @@ label.f .combo select{flex:1}
 .todo span{flex:1;word-break:break-word}
 .todo.done span{color:var(--muted);text-decoration:line-through}
 .todo .x{visibility:hidden}
+.mv-next{border:1px solid var(--line);background:var(--surface);color:var(--accent-ink);font:inherit;font-size:11.5px;padding:1px 7px;border-radius:999px;cursor:pointer;white-space:nowrap;flex:none;align-self:center;margin-left:4px}.mv-next:hover{border-color:var(--accent);background:var(--accent-soft)}.mv-next.big{font-size:12.5px;padding:4px 10px}
 .add{border:0;border-top:1px solid var(--line);border-radius:0 0 12px 12px;padding:9px 12px;background:transparent;width:100%}
 .add:focus{box-shadow:none;background:var(--bg)}
 .wkend{display:flex;flex-direction:column}
@@ -816,20 +817,27 @@ const lookPal = a => { const vivid = LOOK.tone === "vivid"; a.l = vivid ? a.v : 
 const darkMQ = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
 /* 화면 배율 (이 기기에만): 70%~200%. Ctrl+마우스 휠, Ctrl + / - / 0, 설정의 − + 버튼 */
 const ZOOM_MIN = 0.7, ZOOM_MAX = 2;
+/* 휴대폰 기본 크기: 직접 정한 적이 없으면 글자가 작아 보이지 않게 110% (PC·큰 태블릿은 100%) */
+function autoZoom(){ try{ const touch = matchMedia("(pointer:coarse)").matches || navigator.maxTouchPoints > 1; if(!touch) return 1;
+    const sw = Math.min(screen.width || innerWidth, screen.height || innerWidth) , w = innerWidth, portrait = (screen.height||0) >= (screen.width||0), devW = portrait ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height);
+    if(w <= 820) return 1.1; return 1; }catch(e){ return 1; } }
+const curZoom = () => LOOK.zoom || autoZoom();
 function setZoom(z, quiet){ z = Math.round(Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, z)) * 20) / 20; LOOK.zoom = z; laySave(); zoomApply(z);
   const el = document.getElementById("zoomVal"); if(el) el.textContent = Math.round(z*100) + "%";
   if(!quiet){ document.querySelectorAll(".toast.zm-t").forEach(x=>x.remove()); const t = document.createElement("div"); t.className = "toast zm-t"; t.innerHTML = `화면 ${Math.round(z*100)}% ${z!==1?`<button class="toast-undo" data-act="zoomSet" data-v="1">100%로</button>`:""}`; document.body.appendChild(t); clearTimeout(setZoom._t); setZoom._t = setTimeout(()=>t.remove(), 1500); }
   try{ dashFit(); }catch(e){} }
-A.zoomStep = el => setZoom((LOOK.zoom||1) + Number(el.dataset.d));
+A.zoomAuto = () => { delete LOOK.zoom; laySave(); zoomApply(curZoom()); render(); toast(`화면 크기를 자동(${Math.round(curZoom()*100)}%)으로 맞췄어요`); };
+window.addEventListener("resize", () => { if(!LOOK.zoom){ clearTimeout(window.__azT); window.__azT = setTimeout(() => { zoomApply(curZoom()); try{ dashFit(); }catch(e){} }, 200); } });
+A.zoomStep = el => setZoom(curZoom() + Number(el.dataset.d));
 A.zoomSet = el => setZoom(Number(el.dataset.v));
 const IN_FRAME = (() => { try{ return window.top !== window; }catch(e){ return true; } })();
-window.addEventListener("wheel", e => { if(!e.ctrlKey || !IN_FRAME) return; e.preventDefault(); setZoom((LOOK.zoom||1) + (e.deltaY < 0 ? 0.1 : -0.1)); }, {passive:false});
+window.addEventListener("wheel", e => { if(!e.ctrlKey || !IN_FRAME) return; e.preventDefault(); setZoom(curZoom() + (e.deltaY < 0 ? 0.1 : -0.1)); }, {passive:false});
 window.addEventListener("keydown", e => { if(!(e.ctrlKey || e.metaKey) || e.altKey || !IN_FRAME) return;
-  if(e.key === "=" || e.key === "+"){ e.preventDefault(); setZoom((LOOK.zoom||1) + 0.1); } else if(e.key === "-" || e.key === "_"){ e.preventDefault(); setZoom((LOOK.zoom||1) - 0.1); } else if(e.key === "0"){ e.preventDefault(); setZoom(1); } });
+  if(e.key === "=" || e.key === "+"){ e.preventDefault(); setZoom(curZoom() + 0.1); } else if(e.key === "-" || e.key === "_"){ e.preventDefault(); setZoom(curZoom() - 0.1); } else if(e.key === "0"){ e.preventDefault(); setZoom(1); } });
 /* 배율은 앱 틀(.app)에만 주고, 틀 크기를 화면÷배율로 맞춰서 확대해도 화면 밖으로 잘리지 않고 안에서 스크롤돼요 */
 function zoomApply(z){ const r = document.documentElement; r.style.zoom = ""; if(!z || z === 1){ r.classList.remove("zoomed"); r.style.removeProperty("--zm"); } else { r.classList.add("zoomed"); r.style.setProperty("--zm", z); } }
 function applyLook(){
-  zoomApply(LOOK.zoom || 1);
+  zoomApply(curZoom());
   const root = document.documentElement, mode = LOOK.mode || "auto", a = lookPal({...(ACCENTS[LOOK.accent] || ACCENTS.teal)});
   if(mode === "auto") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", mode);
   const dark = mode === "dark" || (mode === "auto" && darkMQ && darkMQ.matches);
@@ -853,7 +861,7 @@ function lookCard(){
     <div class="row" style="gap:8px">${Object.entries(ACCENTS).map(([k, a0]) => { const a = lookPal({...a0}); return `<button class="look-sw ${k===cur?"on":""}" data-act="lookAccent" data-v="${k}" style="--c:${a.l[0]};--cs:${a.l[1]}" aria-label="${a.name}"><i></i>${a.name}</button>`; }).join("")}</div>
     <div class="row" style="gap:8px;margin-top:12px"><span class="small muted">색감</span><div class="seg"><button class="${LOOK.tone!=="vivid"?"on":""}" data-act="lookTone" data-v="pastel">파스텔</button><button class="${LOOK.tone==="vivid"?"on":""}" data-act="lookTone" data-v="vivid">원색</button></div></div>
     <div class="row" style="gap:8px;margin-top:12px"><span class="small muted">밝기</span><div class="seg"><button class="${mode==="auto"?"on":""}" data-act="lookMode" data-v="auto">기기 설정 따라</button><button class="${mode==="light"?"on":""}" data-act="lookMode" data-v="light">밝게</button><button class="${mode==="dark"?"on":""}" data-act="lookMode" data-v="dark">어둡게</button></div></div>
-    <div class="row" style="gap:8px;margin-top:12px;align-items:center"><span class="small muted">화면 크기</span><button class="btn sm" data-act="zoomStep" data-d="-0.1" aria-label="작게">−</button><b id="zoomVal" class="num" style="min-width:48px;text-align:center">${Math.round((LOOK.zoom||1)*100)}%</b><button class="btn sm" data-act="zoomStep" data-d="0.1" aria-label="크게">＋</button><button class="btn sm ghost" data-act="zoomSet" data-v="1">100%</button><span class="small muted">PC: Ctrl+마우스 휠 · 휴대폰: 두 손가락으로 벌리기</span></div>
+    <div class="row" style="gap:8px;margin-top:12px;align-items:center"><span class="small muted">화면 크기</span><button class="btn sm" data-act="zoomStep" data-d="-0.1" aria-label="작게">−</button><b id="zoomVal" class="num" style="min-width:48px;text-align:center">${Math.round(curZoom()*100)}%</b>${LOOK.zoom ? "" : `<span class="small muted">(자동)</span>`}<button class="btn sm" data-act="zoomStep" data-d="0.1" aria-label="크게">＋</button><button class="btn sm ghost" data-act="zoomSet" data-v="1">100%</button>${LOOK.zoom ? `<button class="btn sm ghost" data-act="zoomAuto">자동으로</button>` : ""}<span class="small muted">PC: Ctrl+마우스 휠 · 휴대폰: 두 손가락으로 벌리기</span></div>
     <label class="row small" style="gap:6px;margin-top:12px;cursor:pointer"><input type="checkbox" ${LOOK.noKoFix?"":"checked"} data-ch="koFixSet">영어로 잘못 친 글자 한글로 바꾸기 <span class="muted">(예: dkssud → 안녕, 진짜 영어 단어는 그대로)</span></label></div>`;
 }
 /* 달력 칸 너비 (이 기기에만 저장): 0 = 화면에 맞춤, 그 밖은 요일 칸 최소 너비(px). 넓히면 옆으로 밀어서 보고, 이름·내용이 다 보인다 */
@@ -868,7 +876,7 @@ A.calWReset = () => { LOOK.calw = 0; saveLook(); render(); };
 A.lookAccent = el => { LOOK.accent = el.dataset.v; saveLook(); render(); };
 A.lookTone = el => { LOOK.tone = el.dataset.v; saveLook(); render(); };
 A.lookMode = el => { LOOK.mode = el.dataset.v; saveLook(); render(); };
-const APP_VER = "2026.12.07-2";
+const APP_VER = "2026.12.09-1";
 const LOGO_SVG = `<svg class="brand-logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" style="fill:var(--brand,#1F6E8C)"/><g transform="translate(256 258) scale(1.13) translate(-256 -258)"><rect x="140" y="112" width="232" height="292" rx="30" fill="#FFFFFF"/><rect x="140" y="112" width="44" height="292" rx="22" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 18%, #fff)"/><rect x="162" y="112" width="22" height="292" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 18%, #fff)"/><path d="M318 112 H352 V214 L335 198 L318 214 Z" fill="#F2B84B"/><path d="M212 196 L236 220 L284 168" fill="none" style="stroke:var(--accent-ink,#1F6E8C)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/><rect x="212" y="262" width="124" height="16" rx="8" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 45%, #fff)"/><rect x="212" y="306" width="96" height="16" rx="8" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 45%, #fff)"/><rect x="212" y="350" width="112" height="16" rx="8" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 26%, #fff)"/></g></svg>`;
 let storageOK = true;
 /* 학급 여러 개: 학급마다 따로 저장한다. 처음 학급(c1)은 예전 저장 위치를 그대로 쓴다 */
@@ -1770,12 +1778,17 @@ function dayTodos(d, withLate){
     .concat((S.submits||[]).filter(x=>x.due===d || (withLate && !x.done && x.due && x.due < d)).map(x=>({k:"sub", x})));
   return L.sort((a,b)=>(a.x.done-b.x.done) || (a.x.due||"").localeCompare(b.x.due||"") || (a.k==="sub")-(b.k==="sub"));
 }
+/* 마감 하루 미루기: 오늘이거나 지난 마감 → 다음 학교 가는 날, 그 뒤 마감 → 그다음 학교 가는 날 */
+const nextSchool = d => { let x = addDays(parse(d), 1); for(let i = 0; i < 14 && !isSchoolDay(ymd(x)); i++) x = addDays(x, 1); return ymd(x); };
+const nextLabel = due => due <= today() ? "↷ 내일로" : "↷ 하루 뒤";
+A.dueNext = el => { const L = el.dataset.k === "sub" ? S.submits : S.tasks, x = (L||[]).find(y => y.id === el.dataset.id); if(!x) return;
+  const base = !x.due || x.due < today() ? today() : x.due, to = nextSchool(base); x.due = to; commit(); toast(`'${x.title}' 마감을 ${md(to)}로 미뤘어요`); };
 function todoLi(date, it){
   const {k, x} = it, late = !x.done && x.due && x.due < date;
   const tag = k==="sub" ? `<span class="todo-k sub">제출</span>` : (x.cat && x.cat!=="학급" ? `<span class="todo-k">${esc(x.cat)}</span>` : "");
   return `<li class="todo ${x.done?"done":""} ${late?"late":""}"><input type="checkbox" ${x.done?"checked":""} data-ch="${k==="sub"?"subDone":"taskDone"}" data-id="${x.id}" aria-label="${k==="sub"?"제출함":"완료"}">
     <span class="todo-t" data-act="todoOpen" data-k="${k}" data-id="${x.id}" title="업무 관리에서 열기">${tag}${esc(x.title)}${k==="sub"&&x.to?` <span class="muted">→ ${esc(x.to)}</span>`:""}${late?` <span class="todo-late">${md(x.due)} 마감</span>`:""}</span>
-    <button class="x" data-act="delTodo" data-k="${k}" data-id="${x.id}" aria-label="삭제">×</button></li>`;
+    ${!x.done && x.due ? `<button class="mv-next " data-act="dueNext" data-k="${k}" data-id="${x.id}" title="마감을 다음 날(주말·쉬는 날 건너뜀)로 미루기">${nextLabel(x.due)}</button>` : ""}<button class="x" data-act="delTodo" data-k="${k}" data-id="${x.id}" aria-label="삭제">×</button></li>`;
 }
 EN.addTodo = el => { let v = el.value.trim(); if(!v) return;
   (S.tasks ||= []).push({id:uid(), title:v, due:el.dataset.date, cat:"학급", note:"", done:false, doneAt:"", created:today()});
@@ -4310,7 +4323,7 @@ function taskRow(t){
   return `<div class="task-row ${t.done?"done":""} ${g==="기한 지남"?"late":""}"><input type="checkbox" ${t.done?"checked":""} data-ch="taskDone" data-id="${t.id}" aria-label="완료">
     <div class="task-main" data-act="taskEditOpen" data-id="${t.id}" title="눌러서 고치기"><div class="task-title">${esc(t.title)}</div>${attChips("task:"+t.id)}
       <div class="row small muted" style="gap:6px"><span class="pill ${taskPill(t.cat)}">${esc(t.cat)}</span>${t.due?`<span class="${!t.done&&g==="기한 지남"?"":""}">마감 ${md(t.due)}</span>${t.done?"":`<span class="pill ${g==="기한 지남"?"bad":g==="오늘"?"warn":""}">${dday(t.due)}</span>`}`:""}${t.done&&t.doneAt?`<span>${md(t.doneAt)} 완료</span>`:""}${t.note?`<span>· ${esc(t.note)}</span>`:""}</div></div>
-    <button class="x" data-act="taskDel" data-id="${t.id}" aria-label="삭제">×</button></div>`;
+    ${!t.done && t.due ? `<button class="mv-next big" data-act="dueNext" data-k="task" data-id="${t.id}" title="마감을 다음 날(주말·쉬는 날 건너뜀)로 미루기">${nextLabel(t.due)}</button>` : ""}<button class="x" data-act="taskDel" data-id="${t.id}" aria-label="삭제">×</button></div>`;
 }
 VIEWS.tasks = () => {
   const all = S.tasks || [], open = all.filter(t=>!t.done), done = all.filter(t=>t.done);
@@ -4461,7 +4474,7 @@ function subRow(x){
   return `<div class="task-row ${x.done?"done":""} ${g==="기한 지남"?"late":""}"><input type="checkbox" ${x.done?"checked":""} data-ch="subDone" data-id="${x.id}" aria-label="제출함">
     <div class="task-main" data-act="subOpen" data-id="${x.id}" title="눌러서 고치기"><div class="task-title">${esc(x.title)}</div>${attChips("sub:"+x.id)}
       <div class="row small muted" style="gap:6px">${x.to?`<span>→ ${esc(x.to)}</span>`:""}${x.how?`<span class="pill">${esc(x.how)}</span>`:""}${x.due?`<span>마감 ${md(x.due)}</span>${x.done?"":`<span class="pill ${g==="기한 지남"?"bad":g==="오늘"?"warn":""}">${dday(x.due)}</span>`}`:""}${x.done&&x.doneAt?`<span>${md(x.doneAt)} 제출</span>`:""}${x.note?`<span>· ${esc(x.note)}</span>`:""}</div></div>
-    <button class="x" data-act="subDel" data-id="${x.id}" aria-label="삭제">×</button></div>`;
+    ${!x.done && x.due ? `<button class="mv-next big" data-act="dueNext" data-k="sub" data-id="${x.id}" title="마감을 다음 날(주말·쉬는 날 건너뜀)로 미루기">${nextLabel(x.due)}</button>` : ""}<button class="x" data-act="subDel" data-id="${x.id}" aria-label="삭제">×</button></div>`;
 }
 const subHowList = () => `<datalist id="subHowList">${[...new Set(SUB_HOW.concat((S.submits||[]).map(x=>x.how).filter(Boolean)))].map(h=>`<option value="${esc(h)}">`).join("")}</datalist>`;
 function subView(){
@@ -5511,7 +5524,7 @@ function colInit(){ document.querySelectorAll("#main table.t").forEach((t, ti) =
   [...t.tHead.rows[0].cells].forEach((th, ci) => { if(W[ci]) colSet(th, W[ci]); if(th.querySelector(":scope > .col-rs") || th.colSpan > 1) return;
     if(getComputedStyle(th).position === "static") th.style.position = "relative";
     const h = document.createElement("span"); h.className = "col-rs"; h.title = "끌어서 열 너비 조절 · 두 번 누르면 원래대로"; h.dataset.key = key; h.dataset.ci = ci; th.appendChild(h); }); }); }
-(() => { let D = null; const zf = () => (document.documentElement.classList.contains("zoomed") ? (LOOK.zoom || 1) : 1);
+(() => { let D = null; const zf = () => (document.documentElement.classList.contains("zoomed") ? curZoom() : 1);
   document.addEventListener("pointerdown", e => { const h = e.target.closest && e.target.closest(".col-rs"); if(!h) return; e.preventDefault(); e.stopPropagation(); const th = h.parentElement;
     D = {h, th, x: e.clientX, w: th.offsetWidth}; try{ h.setPointerCapture(e.pointerId); }catch(er){} document.body.classList.add("col-dragging"); }, true);
   document.addEventListener("pointermove", e => { if(!D) return; colSet(D.th, Math.max(36, Math.round(D.w + (e.clientX - D.x) / zf()))); });
