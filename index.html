@@ -132,6 +132,7 @@ label.f,div.f{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:
 .att-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.att-x{border:0;background:transparent;color:var(--muted);font-size:15px;padding:2px 8px;cursor:pointer}.att-x:hover{color:var(--ink)}
 .qk-line{background:var(--accent-soft);border-radius:12px;padding:10px;margin-bottom:8px}.qk-line input{font-size:15px}.qk-line-pv{margin-top:6px;line-height:1.6;word-break:keep-all}.sm-need{color:var(--warn);font-weight:600;margin-left:4px}
 .qk-more summary{cursor:pointer;font-size:13px;color:var(--muted);padding:4px 0}.qk-more summary:hover{color:var(--ink)}
+textarea.memo-ta{resize:vertical;min-height:38px;line-height:1.5;field-sizing:content;max-height:240px;font:inherit}
 .meet-memo{font-size:12.5px;color:var(--ink);background:var(--warn-soft,#fff6e0);border-radius:6px;padding:3px 8px;margin-top:4px;white-space:pre-wrap;word-break:break-word}
 div.f .stu-pick{color:var(--ink);font-size:14px;flex:none;min-width:0}
 .ev-d{color:var(--accent);margin-top:2px;white-space:nowrap}
@@ -389,6 +390,7 @@ label.f .combo select{flex:1}
 .qk-f{flex-direction:row!important;align-items:center;gap:6px;font-size:13px;white-space:nowrap}
 .qk-f input,.qk-f select{width:auto}
 .qk-card .seg button{padding:6px 12px}
+body.wg-over .app::after{content:"여기에 놓으면 주간학습안내로 읽어요";position:fixed;inset:12px;border:3px dashed var(--accent);border-radius:16px;background:color-mix(in srgb,var(--accent-soft) 70%,transparent);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;color:var(--accent-ink);z-index:60;pointer-events:none}
 .ep-drop.over{outline:2px dashed var(--accent);outline-offset:-6px;background:var(--accent-soft)}
 .ep-imp td{vertical-align:top}
 .ep-imp select{padding:2px 4px;width:auto}
@@ -876,7 +878,7 @@ A.calWReset = () => { LOOK.calw = 0; saveLook(); render(); };
 A.lookAccent = el => { LOOK.accent = el.dataset.v; saveLook(); render(); };
 A.lookTone = el => { LOOK.tone = el.dataset.v; saveLook(); render(); };
 A.lookMode = el => { LOOK.mode = el.dataset.v; saveLook(); render(); };
-const APP_VER = "2026.12.09-1";
+const APP_VER = "2026.12.11-2";
 const LOGO_SVG = `<svg class="brand-logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" style="fill:var(--brand,#1F6E8C)"/><g transform="translate(256 258) scale(1.13) translate(-256 -258)"><rect x="140" y="112" width="232" height="292" rx="30" fill="#FFFFFF"/><rect x="140" y="112" width="44" height="292" rx="22" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 18%, #fff)"/><rect x="162" y="112" width="22" height="292" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 18%, #fff)"/><path d="M318 112 H352 V214 L335 198 L318 214 Z" fill="#F2B84B"/><path d="M212 196 L236 220 L284 168" fill="none" style="stroke:var(--accent-ink,#1F6E8C)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/><rect x="212" y="262" width="124" height="16" rx="8" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 45%, #fff)"/><rect x="212" y="306" width="96" height="16" rx="8" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 45%, #fff)"/><rect x="212" y="350" width="112" height="16" rx="8" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 26%, #fff)"/></g></svg>`;
 let storageOK = true;
 /* 학급 여러 개: 학급마다 따로 저장한다. 처음 학급(c1)은 예전 저장 위치를 그대로 쓴다 */
@@ -4317,12 +4319,12 @@ function taskRow(t){
       <label class="f">업무<input type="text" id="teTitle" value="${esc(t.title)}" data-enter="taskSave"></label>
       <label class="f">마감일<input type="date" id="teDue" value="${t.due||""}"></label>
       <label class="f">분류${combo("teCat", taskCats(), t.cat, {ph:"분류 이름"})}</label>
-      <label class="f" style="grid-column:1/-1">메모<input type="text" id="teNote" value="${esc(t.note||"")}" data-enter="taskSave"></label></div>
+      <label class="f" style="grid-column:1/-1">메모<textarea id="teNote" class="memo-ta" rows="1" data-ctrlenter="taskSave" placeholder="Enter로 줄바꿈 · Ctrl+Enter로 저장">${esc(t.note||"")}</textarea></label></div>
     ${attHtml("task:"+t.id)}<div class="row"><button class="btn sm" data-act="taskCancel">취소</button><button class="btn sm pri" data-act="taskSave">저장</button></div></div>`;
   const g = taskGroup(t);
   return `<div class="task-row ${t.done?"done":""} ${g==="기한 지남"?"late":""}"><input type="checkbox" ${t.done?"checked":""} data-ch="taskDone" data-id="${t.id}" aria-label="완료">
     <div class="task-main" data-act="taskEditOpen" data-id="${t.id}" title="눌러서 고치기"><div class="task-title">${esc(t.title)}</div>${attChips("task:"+t.id)}
-      <div class="row small muted" style="gap:6px"><span class="pill ${taskPill(t.cat)}">${esc(t.cat)}</span>${t.due?`<span class="${!t.done&&g==="기한 지남"?"":""}">마감 ${md(t.due)}</span>${t.done?"":`<span class="pill ${g==="기한 지남"?"bad":g==="오늘"?"warn":""}">${dday(t.due)}</span>`}`:""}${t.done&&t.doneAt?`<span>${md(t.doneAt)} 완료</span>`:""}${t.note?`<span>· ${esc(t.note)}</span>`:""}</div></div>
+      <div class="row small muted" style="gap:6px"><span class="pill ${taskPill(t.cat)}">${esc(t.cat)}</span>${t.due?`<span class="${!t.done&&g==="기한 지남"?"":""}">마감 ${md(t.due)}</span>${t.done?"":`<span class="pill ${g==="기한 지남"?"bad":g==="오늘"?"warn":""}">${dday(t.due)}</span>`}`:""}${t.done&&t.doneAt?`<span>${md(t.doneAt)} 완료</span>`:""}${t.note?`<span style="white-space:pre-wrap">· ${esc(t.note)}</span>`:""}</div></div>
     ${!t.done && t.due ? `<button class="mv-next big" data-act="dueNext" data-k="task" data-id="${t.id}" title="마감을 다음 날(주말·쉬는 날 건너뜀)로 미루기">${nextLabel(t.due)}</button>` : ""}<button class="x" data-act="taskDel" data-id="${t.id}" aria-label="삭제">×</button></div>`;
 }
 VIEWS.tasks = () => {
@@ -4434,7 +4436,7 @@ function meetView(){
       <label class="f">회의 이름<input type="text" id="mTitle" placeholder="예: 11월 학년협의회" data-enter="meetAdd"></label>
       <label class="f">장소(선택)<input type="text" id="mPlace" placeholder="예: 연구실" data-enter="meetAdd"></label>
       <button class="btn pri" data-act="meetAdd">회의 추가</button>
-      <label class="f" style="grid-column:1/-1">메모(선택) <span class="small muted">접어 둔 목록에도 그대로 보여요</span><input type="text" id="mMemo" placeholder="예: 노트북 챙기기, 학년 협의록 양식 출력" data-enter="meetAdd"></label></div>${pendHtml("meet")}</div>
+      <label class="f" style="grid-column:1/-1">메모(선택) <span class="small muted">접어 둔 목록에도 그대로 보여요</span><textarea id="mMemo" class="memo-ta" rows="1" placeholder="예: 노트북 챙기기 (Enter로 줄바꿈 · Ctrl+Enter로 회의 추가)" data-ctrlenter="meetAdd"></textarea></label></div>${pendHtml("meet")}</div>
   <div class="card">${groups.length ? groups.map(([g,l])=>`<div class="task-group"><div class="task-gh">${g} <span class="muted">${g==="지난 회의"?pastN:l.length}</span></div>${l.map(meetRow).join("")}
       ${g==="지난 회의" && pastN>10 ? `<button class="btn sm ghost" data-act="meetAll" style="margin-top:6px">${q?"최근 10개만 보기":`지난 회의 ${pastN}개 모두 보기`}</button>` : ""}</div>`).join("")
     : `<div class="empty">적어 둔 회의가 없어요. 회의 날짜와 이름을 넣어 두면 다이어리에 표시되고, 회의록과 할 일도 여기에 적을 수 있어요.</div>`}</div>`;
@@ -4468,12 +4470,12 @@ function subRow(x){
       <label class="f">마감일<input type="date" id="seDue" value="${x.due||""}"></label>
       <label class="f">받는 곳<input type="text" id="seTo" value="${esc(x.to||"")}" placeholder="예: 교무부, 학년부장"></label>
       <label class="f">방법${combo("seHow", SUB_HOW.concat((S.submits||[]).map(x=>x.how)), x.how, {empty:"선택 안 함", ph:"제출 방법"})}</label>
-      <label class="f" style="grid-column:1/-1">메모<input type="text" id="seNote" value="${esc(x.note||"")}" placeholder="예: 공문 번호, 양식 위치, 함께 낼 서류" data-enter="subSave"></label></div>
+      <label class="f" style="grid-column:1/-1">메모<textarea id="seNote" class="memo-ta" rows="1" placeholder="예: 공문 번호, 양식 위치 (Enter로 줄바꿈 · Ctrl+Enter로 저장)" data-ctrlenter="subSave">${esc(x.note||"")}</textarea></label></div>
     ${attHtml("sub:"+x.id)}<div class="row"><button class="btn sm" data-act="subCancel">취소</button><button class="btn sm pri" data-act="subSave">저장</button></div></div>`;
   const g = subGroup(x);
   return `<div class="task-row ${x.done?"done":""} ${g==="기한 지남"?"late":""}"><input type="checkbox" ${x.done?"checked":""} data-ch="subDone" data-id="${x.id}" aria-label="제출함">
     <div class="task-main" data-act="subOpen" data-id="${x.id}" title="눌러서 고치기"><div class="task-title">${esc(x.title)}</div>${attChips("sub:"+x.id)}
-      <div class="row small muted" style="gap:6px">${x.to?`<span>→ ${esc(x.to)}</span>`:""}${x.how?`<span class="pill">${esc(x.how)}</span>`:""}${x.due?`<span>마감 ${md(x.due)}</span>${x.done?"":`<span class="pill ${g==="기한 지남"?"bad":g==="오늘"?"warn":""}">${dday(x.due)}</span>`}`:""}${x.done&&x.doneAt?`<span>${md(x.doneAt)} 제출</span>`:""}${x.note?`<span>· ${esc(x.note)}</span>`:""}</div></div>
+      <div class="row small muted" style="gap:6px">${x.to?`<span>→ ${esc(x.to)}</span>`:""}${x.how?`<span class="pill">${esc(x.how)}</span>`:""}${x.due?`<span>마감 ${md(x.due)}</span>${x.done?"":`<span class="pill ${g==="기한 지남"?"bad":g==="오늘"?"warn":""}">${dday(x.due)}</span>`}`:""}${x.done&&x.doneAt?`<span>${md(x.doneAt)} 제출</span>`:""}${x.note?`<span style="white-space:pre-wrap">· ${esc(x.note)}</span>`:""}</div></div>
     ${!x.done && x.due ? `<button class="mv-next big" data-act="dueNext" data-k="sub" data-id="${x.id}" title="마감을 다음 날(주말·쉬는 날 건너뜀)로 미루기">${nextLabel(x.due)}</button>` : ""}<button class="x" data-act="subDel" data-id="${x.id}" aria-label="삭제">×</button></div>`;
 }
 const subHowList = () => `<datalist id="subHowList">${[...new Set(SUB_HOW.concat((S.submits||[]).map(x=>x.how).filter(Boolean)))].map(h=>`<option value="${esc(h)}">`).join("")}</datalist>`;
@@ -5498,8 +5500,12 @@ A.backup = async () => { const ok = await saveFile(`${clsName()}_학급일지_�
 A.restore = () => $("#fileRestore").click();
 $("#fileEval").addEventListener("change", async e => { const f = e.target.files[0]; if(f) await epFileLoad(f); e.target.value = ""; });
 $("#fileWg").addEventListener("change", async e => { const f = e.target.files[0]; if(f) await wgFileLoad(f); e.target.value = ""; });
-document.addEventListener("dragover", e => { if(e.target.closest && e.target.closest(".ep-drop")){ e.preventDefault(); e.target.closest(".ep-drop").classList.add("over"); } });
-document.addEventListener("dragleave", e => { e.target.closest?.(".ep-drop")?.classList.remove("over"); });
+const wgViewDrop = e => location.hash.replace("#","") === "timetable" && e.dataTransfer && [...e.dataTransfer.types].includes("Files") && !(e.target.closest && e.target.closest(".att-box,.ep-drop"));
+document.addEventListener("dragover", e => { const z = e.target.closest && e.target.closest(".ep-drop"); if(z){ e.preventDefault(); e.dataTransfer.dropEffect = "copy"; z.classList.add("over"); return; }
+  if(wgViewDrop(e)){ e.preventDefault(); e.dataTransfer.dropEffect = "copy"; document.body.classList.add("wg-over"); } });
+document.addEventListener("dragleave", e => { const z = e.target.closest?.(".ep-drop"); if(z && !z.contains(e.relatedTarget)) z.classList.remove("over"); if(!e.relatedTarget) document.body.classList.remove("wg-over"); });
+document.addEventListener("drop", e => { document.body.classList.remove("wg-over"); if(!wgViewDrop(e)) return; e.preventDefault(); const f = e.dataTransfer.files[0]; if(!f) return;
+  if(!ui.wgOpen){ ui.wgOpen = true; } wgFileLoad(f); });
 document.addEventListener("drop", e => { const z = e.target.closest && e.target.closest(".ep-drop"); if(!z) return; e.preventDefault(); z.classList.remove("over"); const f = e.dataTransfer.files[0]; if(f) (z.dataset.drop==="wg" ? wgFileLoad(f) : z.dataset.drop==="ct" ? ctFileLoad(f) : epFileLoad(f)); });
 $("#fileContacts").addEventListener("change", async e => { const f = e.target.files[0]; if(f) await ctFileLoad(f); e.target.value = ""; });
 $("#fileCal").addEventListener("change", async e => { const f = e.target.files[0]; if(f) await calFileLoad(f); e.target.value = ""; });
@@ -5674,8 +5680,7 @@ async function attUploadFiles(k, files){ if(!files.length || attBusy) return;
     if(files.length){ if(GMODE && !gTokenOk()){ toast("구글 로그인 뒤 다시 끌어다 놓아 주세요"); setTimeout(() => gLogin("attReady"), 600); return; } attUploadFiles(k, files); return; }
     const txt = e.dataTransfer.getData("text/uri-list") || e.dataTransfer.getData("text/plain") || ""; const url = txt.split(/\r?\n/).find(l => l && !l.startsWith("#")) || "";
     const r = linkSave(k, url.trim()); if(r > 0){ commit(); toast("링크를 넣었어요"); } else if(r < 0) toast("파일이나 링크만 넣을 수 있어요"); else toast("이미 넣은 링크예요"); });
-  window.addEventListener("dragover", e => { if(e.dataTransfer && [...e.dataTransfer.types].includes("Files") && !box(e)) e.dataTransfer.dropEffect = "none"; });
-  window.addEventListener("drop", e => { if(!box(e) && e.dataTransfer && [...e.dataTransfer.types].includes("Files")) e.preventDefault(); });   // 칸 밖에 놓아도 파일이 브라우저로 열리지 않게
+  window.addEventListener("drop", e => { if(!box(e) && e.dataTransfer && [...e.dataTransfer.types].includes("Files")) e.preventDefault(); });   // 아무 데나 놓아도 파일이 브라우저로 열리지 않게   // 칸 밖에 놓아도 파일이 브라우저로 열리지 않게
 })();
 
 /* ───────── 아직 저장 안 한 새 항목에 미리 붙여 두기 (업무·회의·제출 추가칸, 빠른 입력) ─────────
@@ -5886,6 +5891,7 @@ window.addEventListener("unhandledrejection", e => { const m = String(e.reason &
 document.addEventListener("click", e => { const t = e.target.closest("[data-act]"); if(t && !t.disabled){ const f = A[t.dataset.act]; if(f){ e.preventDefault(); try{ const r = f(t, e); if(r && r.catch) r.catch(err => showErr(t.dataset.act, err)); }catch(err){ showErr(t.dataset.act, err); } } }
   if(!e.target.closest("#side") && !e.target.closest(".menu-btn")) $("#side").classList.remove("open"); });
 document.addEventListener("keydown", e => {
+  if(e.key==="Enter" && (e.ctrlKey || e.metaKey) && !e.isComposing){ const t = e.target.closest("[data-ctrlenter]"); if(t){ e.preventDefault(); A[t.dataset.ctrlenter](t); return; } }
   if(e.key==="Enter" && !e.isComposing){ const t = e.target.closest("[data-enter]"); if(t && !(t.tagName === "TEXTAREA" && e.shiftKey)){ e.preventDefault(); EN[t.dataset.enter](t, e); return; } }
   if((e.key==="Enter"||e.key===" ") && e.target.matches(".bud[data-act]")){ e.preventDefault(); A[e.target.dataset.act](e.target); }
   if(e.key==="Escape"){ ui.seatPick = null; document.querySelector(".modal-bg")?.remove(); }
