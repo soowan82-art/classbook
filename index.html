@@ -512,6 +512,28 @@ body.wg-over .app::after{content:"여기에 놓으면 주간학습안내로 읽�
 .week.rows .add{grid-area:a;border-left:1px dashed var(--line);border-radius:0 0 12px 0}
 .week.rows .wkend .half .add{border-radius:0}
 .wdir button{white-space:nowrap}
+.fit-row{display:flex;gap:6px;flex-wrap:wrap}.fit-b{flex:1;min-width:84px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:13.5px;padding:8px 10px;border-radius:10px;cursor:pointer;white-space:nowrap}
+.fit-b:hover{border-color:var(--accent)}.fit-b.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600}.fit-rec{font-size:11px;background:var(--accent-soft);color:var(--accent-ink);border-radius:999px;padding:1px 6px;margin-left:2px}
+.side-foot .fit-b{min-width:0;padding:6px 4px;font-size:12px}
+/* 휴대폰 맞춤: 카드 한 줄에 하나, 누르기 쉬운 크기, 입력칸 글자 16px(아이폰이 확대하지 않게) */
+html[data-fit=phone] .dash,html[data-fit=phone] .dash6{grid-template-columns:1fr!important}
+html[data-fit=phone] .dw{grid-column:1/-1!important}
+html[data-fit=phone] .card{padding:14px 14px}
+html[data-fit=phone] body{line-height:1.6}
+html[data-fit=phone] .btn,html[data-fit=phone] .seg button{min-height:38px;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+html[data-fit=phone] input,html[data-fit=phone] select,html[data-fit=phone] textarea{font-size:16px}
+html[data-fit=phone] .grid2,html[data-fit=phone] .grid3{grid-template-columns:1fr}
+html[data-fit=phone] .week:not(.rows){grid-template-columns:1fr}
+html[data-fit=phone] .tiles{grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}
+/* 태블릿 맞춤: 카드 두 줄, 손가락으로 누르기 쉽게 */
+html[data-fit=tablet] .dash:not(.dash6){grid-template-columns:repeat(2,minmax(0,1fr))}
+html[data-fit=tablet] .dw[style*="--dw:3"]{grid-column:span 2}
+html[data-fit=tablet] .btn,html[data-fit=tablet] .seg button{min-height:38px;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+html[data-fit=tablet] .dw-bar{opacity:.75}
+html[data-fit=tablet] input,html[data-fit=tablet] select,html[data-fit=tablet] textarea{font-size:15.5px}
+html[data-fit=tablet] .tiles{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
+/* PC 맞춤: 넓은 화면이면 카드 세 줄 */
+@media (min-width:1201px){html[data-fit=pc] .dash:not(.dash6){grid-template-columns:repeat(3,minmax(0,1fr))}}
 .week.rows .day,.week.rows .wkend .half{grid-template-rows:1fr auto}.week.rows .add{align-self:end}
 .week.rows .tt-mini{display:flex;flex-direction:row;flex-wrap:wrap;gap:4px 10px;width:100%}.week.rows .tt-mrow{white-space:nowrap}
 .sat{color:var(--accent-ink)} .sun,.holi{color:var(--bad)}
@@ -839,7 +861,7 @@ window.addEventListener("keydown", e => { if(!(e.ctrlKey || e.metaKey) || e.altK
 /* 배율은 앱 틀(.app)에만 주고, 틀 크기를 화면÷배율로 맞춰서 확대해도 화면 밖으로 잘리지 않고 안에서 스크롤돼요 */
 function zoomApply(z){ const r = document.documentElement; r.style.zoom = ""; if(!z || z === 1){ r.classList.remove("zoomed"); r.style.removeProperty("--zm"); } else { r.classList.add("zoomed"); r.style.setProperty("--zm", z); } }
 function applyLook(){
-  zoomApply(curZoom());
+  zoomApply(curZoom()); if(LOOK.fit) document.documentElement.setAttribute("data-fit", LOOK.fit); else document.documentElement.removeAttribute("data-fit");
   const root = document.documentElement, mode = LOOK.mode || "auto", a = lookPal({...(ACCENTS[LOOK.accent] || ACCENTS.teal)});
   if(mode === "auto") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", mode);
   const dark = mode === "dark" || (mode === "auto" && darkMQ && darkMQ.matches);
@@ -857,6 +879,37 @@ function applyLook(){
 function saveLook(){ try{ localStorage.setItem(LOOK_KEY, JSON.stringify(LOOK)); }catch(e){} applyLook(); }
 darkMQ && darkMQ.addEventListener && darkMQ.addEventListener("change", applyLook);
 applyLook();
+
+/* ───────── 화면 맞춤 (휴대폰·태블릿·PC): 한 번에 글자 크기·카드 배치·간격을 그 기기에 맞게 (이 기기에만 저장) ─────────
+   직접 옮기고 너비 바꾼 것은 그대로 쓸 수 있고, 맞춤을 누르면 그 기기용 기본 배치로 새로 정리됨. 바로 되돌리기 가능 */
+const FIT = {
+  phone:{icon:"📱", name:"휴대폰", desc:"한 줄에 카드 하나 · 글자 크게 · 누르기 쉽게", zoom:1.1, wdir:"row"},
+  tablet:{icon:"📟", name:"태블릿", desc:"카드 두 줄 · 글자 조금 크게 · 손가락으로 누르기 쉽게", zoom:1.05, wdir:"col"},
+  pc:{icon:"💻", name:"PC", desc:"카드 세 줄 · 한눈에 많이 · 기본 크기", zoom:1, wdir:"col"}};
+function fitGuess(){ const w = Math.min(innerWidth, screen.width || innerWidth), touch = matchMedia("(pointer:coarse)").matches || navigator.maxTouchPoints > 1;
+  return w <= 640 ? "phone" : (touch && w <= 1400) ? "tablet" : "pc"; }
+function fitApply(k, quiet){ const f = FIT[k]; if(!f) return; const bak = JSON.stringify(LOOK);
+  ["lay","dash","mw","colw","calw"].forEach(x => delete LOOK[x]);
+  LOOK.fit = k; LOOK.zoom = f.zoom; LOOK.wdir = f.wdir; if(k !== "pc") LOOK.sideHide = false;
+  saveLook(); render(); try{ dashFit(); }catch(e){}
+  if(quiet) return;
+  document.querySelectorAll(".toast.fit-t").forEach(x => x.remove()); const t = document.createElement("div"); t.className = "toast fit-t";
+  t.innerHTML = `${f.icon} ${f.name} 화면으로 맞췄어요 <button class="toast-undo" type="button">되돌리기</button>`;
+  t.querySelector("button").onclick = () => { try{ LOOK = JSON.parse(bak); }catch(e){} saveLook(); render(); try{ dashFit(); }catch(e){} t.remove(); toast("맞추기 전으로 돌렸어요"); };
+  document.body.appendChild(t); setTimeout(() => t.remove(), 6000); }
+A.fitSet = el => fitApply(el.dataset.v === "auto" ? fitGuess() : el.dataset.v);
+A.fitOff = () => { delete LOOK.fit; saveLook(); render(); toast("화면 맞춤을 껐어요 (글자 크기·배치는 그대로)"); };
+A.fitHintNo = () => { LOOK.fitHint = 1; laySave(); render(); };
+function fitButtons(small){ const g = fitGuess(), cur = LOOK.fit;
+  return `<div class="fit-row">${Object.entries(FIT).map(([k, f]) => `<button type="button" class="fit-b ${cur===k?"on":""}" data-act="fitSet" data-v="${k}" title="${f.desc}">${f.icon} ${f.name}${!small && g===k ? ' <span class="fit-rec">추천</span>' : ""}</button>`).join("")}</div>`; }
+function fitHint(){ if(LOOK.fit || LOOK.fitHint) return ""; const g = FIT[fitGuess()];
+  return `<div class="card fit-hint"><div class="spread" style="gap:8px;flex-wrap:wrap"><div><b>이 기기에 맞게 화면을 한 번에 정리할까요?</b><div class="small muted">글자 크기·카드 배치·간격을 기기에 맞춰요. 이 기기 추천은 ${g.icon} ${g.name}이에요. 설정에서 언제든 바꿀 수 있어요.</div></div><button class="btn sm ghost" data-act="fitHintNo">괜찮아요</button></div><div style="margin-top:8px">${fitButtons()}</div></div>`; }
+function fitCard(){ const cur = LOOK.fit, g = fitGuess();
+  return `<div class="card"><h2>화면 맞춤 <span class="small muted">한 번에 정리</span></h2>
+    <div class="small muted" style="margin-bottom:10px">누르면 이 기기에 맞게 <b>글자 크기 · 카드 배치와 너비 · 간격 · 다이어리 주 보기 모양</b>을 한꺼번에 바꿔요. 이 기기에만 저장되고, 다른 기기 화면은 그대로예요. 바꾼 뒤에도 카드 옮기기·너비 바꾸기는 그대로 할 수 있어요.</div>
+    ${fitButtons()}
+    <div class="small muted" style="margin-top:8px">${Object.entries(FIT).map(([k, f]) => `${f.icon} <b>${f.name}</b>: ${f.desc}`).join("<br>")}</div>
+    <div class="row" style="gap:8px;margin-top:10px"><span class="small">지금: <b>${cur ? FIT[cur].icon + " " + FIT[cur].name : "직접 맞춤"}</b> · 이 기기 추천: ${FIT[g].icon} ${FIT[g].name}</span>${cur ? `<button class="btn sm ghost" data-act="fitOff">맞춤 끄기</button>` : ""}</div></div>`; }
 function lookCard(){
   const cur = LOOK.accent || "teal", mode = LOOK.mode || "auto";
   return `<div class="card"><h2>화면 색</h2><div class="small muted" style="margin-bottom:10px">버튼·테두리·강조 색을 바꿔요. 이 기기에만 저장되고 모든 학급에 같이 적용돼요.</div>
@@ -878,7 +931,7 @@ A.calWReset = () => { LOOK.calw = 0; saveLook(); render(); };
 A.lookAccent = el => { LOOK.accent = el.dataset.v; saveLook(); render(); };
 A.lookTone = el => { LOOK.tone = el.dataset.v; saveLook(); render(); };
 A.lookMode = el => { LOOK.mode = el.dataset.v; saveLook(); render(); };
-const APP_VER = "2026.12.11-2";
+const APP_VER = "2026.12.14-1";
 const LOGO_SVG = `<svg class="brand-logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" style="fill:var(--brand,#1F6E8C)"/><g transform="translate(256 258) scale(1.13) translate(-256 -258)"><rect x="140" y="112" width="232" height="292" rx="30" fill="#FFFFFF"/><rect x="140" y="112" width="44" height="292" rx="22" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 18%, #fff)"/><rect x="162" y="112" width="22" height="292" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 18%, #fff)"/><path d="M318 112 H352 V214 L335 198 L318 214 Z" fill="#F2B84B"/><path d="M212 196 L236 220 L284 168" fill="none" style="stroke:var(--accent-ink,#1F6E8C)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/><rect x="212" y="262" width="124" height="16" rx="8" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 45%, #fff)"/><rect x="212" y="306" width="96" height="16" rx="8" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 45%, #fff)"/><rect x="212" y="350" width="112" height="16" rx="8" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 26%, #fff)"/></g></svg>`;
 let storageOK = true;
 /* 학급 여러 개: 학급마다 따로 저장한다. 처음 학급(c1)은 예전 저장 위치를 그대로 쓴다 */
@@ -1228,6 +1281,7 @@ function renderSide(cur){
     <div class="side-foot">
       ${SY.on ? `<div class="backup-state" id="syncSide"><span class="dot" style="background:${syncLine().c}"></span>${syncLine().t}</div>` : `<div class="backup-state"><span class="dot" style="background:${bcol}"></span>${btxt}</div><a class="btn sm" href="#settings" style="text-align:center">드라이브 자동 백업 켜기</a>`}
       <button class="btn sm" data-act="backup">지금 백업 파일 받기</button>
+      <div class="small muted" style="margin-top:4px">화면 맞춤</div>${fitButtons(true)}
       <button class="btn sm ghost" data-act="appReload" title="새 버전 확인하고 다시 불러오기">↻ 새로고침</button>
       ${storageOK ? "" : `<div style="color:var(--bad)">브라우저 저장이 막혀 있어요. 꼭 백업하세요.</div>`}
       <div class="small muted" style="font-size:11px">버전 ${APP_VER}${GMODE?` · <a href="privacy.html" target="_blank" rel="noopener" style="color:inherit">개인정보처리방침</a>`:""}</div>
@@ -1516,7 +1570,7 @@ VIEWS.today = () => {
   const L = dashLayout();
   const cards = L.order.filter(on).map(k => { let h = ""; try{ h = W[k](); }catch(e){ console.error(k, e); } if(!h) return ""; const w = L.w(k);
     return `<div class="dw dw-${k}" data-k="${k}" style="--dw:${w};--mw:${mwOf("today", k)}"><div class="dw-bar"><span class="dw-grip d-only" data-grip title="끌어서 옮기기">⠿ 옮기기</span><button class="dw-size d-only" data-act="dwSize" data-k="${k}" title="넓이 바꾸기">↔ ${w}칸</button><span class="dw-grip m-only m-grip" data-mgrip title="꾹 눌러 끌어서 옮기기">⠿ 끌어서 옮기기</span><button class="dw-size m-only" data-act="mMove" data-d="-1" data-k="${k}" aria-label="앞으로">▲</button><button class="dw-size m-only" data-act="mMove" data-d="1" data-k="${k}" aria-label="뒤로">▼</button><button class="dw-size m-only" data-act="mW" data-k="${k}">↔ ${mwOf("today", k)===1?"반 칸":"한 줄"}</button></div>${h}</div>`; }).join("");
-  return header(`${d.getMonth()+1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일`, (HOLI[t] ? `<span class="holi">${HOLI[t]}</span>` : `${esc(clsName())} 오늘의 학급`) + schoolEvents(t).map(x=>` <span class="pill acc">${esc(x.name)}</span>`).join(""), showBtn("today")) + showCfgCard("today") + mEditBtn() + `<div class="dash">${cards}</div>`;
+  return header(`${d.getMonth()+1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일`, (HOLI[t] ? `<span class="holi">${HOLI[t]}</span>` : `${esc(clsName())} 오늘의 학급`) + schoolEvents(t).map(x=>` <span class="pill acc">${esc(x.name)}</span>`).join(""), showBtn("today")) + fitHint() + showCfgCard("today") + mEditBtn() + `<div class="dash">${cards}</div>`;
 };
 /* 카드 높이만큼만 줄을 차지하게(빈틈 없이 쌓기) */
 /* ── 점수 칸: Enter(또는 ↓)를 누르면 저장하고 다음 학생 칸으로, ↑는 앞 학생 칸으로 ── */
@@ -5482,7 +5536,7 @@ VIEWS.settings = () => header("설정", "학급 정보, 쓰는 메뉴, 화면 �
     <div class="card"><h2>쓰는 메뉴</h2><div class="small muted" style="margin-bottom:8px">끈 메뉴는 왼쪽 목록에서 숨겨요. 데이터는 지워지지 않아요.</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">${MENUS.flatMap(g=>g.items).filter(([k])=>!ALWAYS.includes(k)).map(([k,l])=>`<label class="check"><input type="checkbox" ${S.menus[k]?"checked":""} data-ch="menuToggle" data-k="${k}"><span>${l}</span></label>`).join("")}</div></div>
   </div>
-  ${lookCard()}
+  ${fitCard()}${lookCard()}
   <div class="card"><h2>구글 드라이브 자동 백업</h2>
     <p style="margin:0 0 12px;max-width:68ch" class="muted">켜 두면 기록을 고칠 때마다 잠시 뒤 내 구글 드라이브의 '${GD_FOLDER}' 폴더에 자동으로 저장돼요. 다른 컴퓨터나 휴대폰에서 이 앱을 열면 드라이브의 최신 기록을 받아 오고, 열어 둔 동안에도 1분마다 확인해요. 최근 백업 ${GD_KEEP}개가 남아서 이전 시점으로 되돌릴 수도 있어요. ${GMODE ? "처음 켤 때 구글 로그인 창이 떠요. 이 앱은 자기가 만든 파일만 볼 수 있어서 드라이브의 다른 파일에는 손대지 않아요. 구글 연결은 약 1시간마다(또는 새 창을 열 때) 끊기는데, 그때는 '지금 동기화'를 한 번 누르면 구글 화면에 잠깐 다녀와서 이어져요." : "처음 켤 때 드라이브 사용을 허락하는 창이 떠요."}</p>
     <div id="syncPanel" style="display:flex;flex-direction:column;gap:10px">${syncPanelInner()}</div></div>
