@@ -125,7 +125,7 @@ label.f,div.f{display:flex;flex-direction:column;gap:4px;font-size:calc(12.5px*v
 .g-nm{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:1px 9px;white-space:nowrap}
 .att-box.att-drop{outline:2px dashed var(--accent);outline-offset:3px;background:var(--accent-soft);border-radius:10px}.att-box.att-drop::after{content:"여기에 놓으면 붙어요";font-size:calc(12.5px*var(--fs,1));color:var(--accent-ink);font-weight:600}
 .pend-box{margin:8px 0 0;padding:6px 8px;border:1px dashed var(--line);border-radius:10px}.qk-line .pend-box{background:var(--surface)}
-.att-lk{display:inline-flex;gap:4px;flex:1;min-width:220px;max-width:460px}.att-lk-in{flex:1;min-width:0;font-size:calc(13px*var(--fs,1));padding:5px 8px}.att-link .att-o{text-decoration:none}.att-link{border-color:var(--accent-soft)}
+.att-lk{display:inline-flex;gap:4px;flex:1;min-width:260px;max-width:560px;flex-wrap:wrap}.att-lk-nm{width:120px;flex:0 1 120px;min-width:90px;font-size:calc(13px*var(--fs,1));padding:5px 8px}.att-ren{font-size:calc(12px*var(--fs,1));padding:2px 4px}.att-lk-in{flex:1;min-width:0;font-size:calc(13px*var(--fs,1));padding:5px 8px}.att-link .att-o{text-decoration:none}.att-link{border-color:var(--accent-soft)}
 .att-row{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.att-box{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0;grid-column:1/-1}
 .att-chip{display:inline-flex;align-items:center;gap:3px;max-width:260px;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:3px 8px;font:inherit;font-size:calc(12.5px*var(--fs,1));color:var(--ink);cursor:pointer}
 .att-chip:hover{border-color:var(--accent)}.att-chip.ed{padding:0;cursor:default}.att-chip .att-o{border:0;background:transparent;font:inherit;color:inherit;padding:4px 4px 4px 8px;cursor:pointer;display:inline-flex;gap:3px;align-items:center;min-width:0}
@@ -943,7 +943,7 @@ A.calWReset = () => { LOOK.calw = 0; saveLook(); render(); };
 A.lookAccent = el => { LOOK.accent = el.dataset.v; saveLook(); render(); };
 A.lookTone = el => { LOOK.tone = el.dataset.v; saveLook(); render(); };
 A.lookMode = el => { LOOK.mode = el.dataset.v; saveLook(); render(); };
-const APP_VER = "2026.12.14-5";
+const APP_VER = "2026.12.14-6";
 const LOGO_SVG = `<svg class="brand-logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" style="fill:var(--brand,#1F6E8C)"/><g transform="translate(256 258) scale(1.13) translate(-256 -258)"><rect x="140" y="112" width="232" height="292" rx="30" fill="#FFFFFF"/><rect x="140" y="112" width="44" height="292" rx="22" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 18%, #fff)"/><rect x="162" y="112" width="22" height="292" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 18%, #fff)"/><path d="M318 112 H352 V214 L335 198 L318 214 Z" fill="#F2B84B"/><path d="M212 196 L236 220 L284 168" fill="none" style="stroke:var(--accent-ink,#1F6E8C)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/><rect x="212" y="262" width="124" height="16" rx="8" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 45%, #fff)"/><rect x="212" y="306" width="96" height="16" rx="8" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 45%, #fff)"/><rect x="212" y="350" width="112" height="16" rx="8" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 26%, #fff)"/></g></svg>`;
 let storageOK = true;
 /* 학급 여러 개: 학급마다 따로 저장한다. 처음 학급(c1)은 예전 저장 위치를 그대로 쓴다 */
@@ -1202,6 +1202,14 @@ function ask(msg, okLabel="확인", danger=false){
     document.body.appendChild(bg); bg.querySelector('[data-k="1"]').focus();
   });
 }
+/* 글자 받기 창 (prompt 대신: Claude 화면 안에서는 prompt가 막힐 수 있어서) */
+function askText(msg, val = "", ph = ""){
+  return new Promise(res => { const bg = document.createElement("div"); bg.className = "modal-bg";
+    bg.innerHTML = `<div class="modal" role="dialog" aria-modal="true"><div style="margin-bottom:8px">${msg}</div><input type="text" class="ask-in" value="${esc(val)}" placeholder="${esc(ph)}" style="width:100%"><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-k="0">취소</button><button class="btn pri" data-k="1">확인</button></div></div>`;
+    const inp = bg.querySelector(".ask-in"), done = ok => { bg.remove(); res(ok ? inp.value : null); };
+    bg.addEventListener("click", e => { const k = e.target.dataset.k; if(k != null) done(k === "1"); else if(e.target === bg) done(false); });
+    inp.addEventListener("keydown", e => { if(e.key === "Enter" && !e.isComposing){ e.preventDefault(); e.stopPropagation(); done(true); } else if(e.key === "Escape") done(false); });
+    document.body.appendChild(bg); inp.focus(); inp.select(); }); }
 async function saveFile(filename, data){
   try{
     if(window.claude && typeof window.claude.use === "function"){
@@ -2585,7 +2593,7 @@ function setEx(a, sid, on, why){ a.exempt ||= {}; if(on){ a.exempt[sid] = why ||
 const exWhy = (a, sid) => { const v = a.exempt && a.exempt[sid]; return typeof v === "string" ? v : ""; };
 const EX_WHY0 = ["100점", "결석", "사랑반"], exWhys = () => [...new Set(EX_WHY0.concat(S.exWhys || []))];
 A.exWhy = el => { ui.exWhy = el.dataset.v; render(); };
-A.exWhyAdd = () => { const v = (prompt("제외 사유를 적어 주세요 (예: 전학, 병원)") || "").trim().slice(0, 12); if(!v) return; S.exWhys ||= []; if(!exWhys().includes(v)) S.exWhys.push(v); ui.exWhy = v; commit(); };
+A.exWhyAdd = async () => { const v = ((await askText("제외 사유를 적어 주세요", "", "예: 전학, 병원")) || "").trim().slice(0, 12); if(!v) return; S.exWhys ||= []; if(!exWhys().includes(v)) S.exWhys.push(v); ui.exWhy = v; commit(); };
 A.exWhyDel = el => { S.exWhys = (S.exWhys||[]).filter(x => x !== el.dataset.v); if(ui.exWhy === el.dataset.v) ui.exWhy = ""; commit(); };
 A.asgEx = el => { const a = S.assignments.find(x=>x.id===ui.submitSel); setEx(a, el.dataset.s, !isEx(a, el.dataset.s)); commit(); };
 A.asgToggle = el => subTap(S.assignments.find(x=>x.id===ui.submitSel), el.dataset.s);
@@ -5695,15 +5703,17 @@ const attIcon = (m, n) => /image/.test(m) ? "🖼️" : /pdf/.test(m) || /\.pdf$
 const URL_RE = /\b((?:https?:\/\/|www\.)[^\s<>"']+[^\s<>"'.,;:!?)\]])/gi;
 const linkFix = u => { u = String(u||"").trim(); if(!u) return ""; if(/^www\./i.test(u)) u = "https://" + u; if(!/^https?:\/\//i.test(u) && /^[\w-]+(\.[\w-]+)+(\/|$)/.test(u)) u = "https://" + u; return /^https?:\/\/[^\s]+$/i.test(u) ? u : ""; };
 const linkName = u => { try{ const x = new URL(u), h = x.hostname.replace(/^www\./, ""); const known = {"docs.google.com":"구글 문서","drive.google.com":"구글 드라이브","forms.gle":"구글 설문","youtube.com":"유튜브","youtu.be":"유튜브","padlet.com":"패들렛","notion.so":"노션","canva.com":"캔바"}; return known[h] || h; }catch(e){ return u.slice(0, 30); } };
-const linkChip = (k, f, i, ed) => `<span class="att-chip ${ed?"ed":""} att-link"><a class="att-o" href="${esc(f.url)}" target="_blank" rel="noopener noreferrer" title="새 창으로 열기 · ${esc(f.url)}">🔗 <span class="att-nm">${esc(f.name || linkName(f.url))}</span></a>${ed ? `<button type="button" class="att-x" data-act="attDel" data-k="${esc(k)}" data-i="${i}" aria-label="링크 빼기">×</button>` : ""}</span>`;
+const linkChip = (k, f, i, ed) => `<span class="att-chip ${ed?"ed":""} att-link"><a class="att-o" href="${esc(f.url)}" target="_blank" rel="noopener noreferrer" title="새 창으로 열기 · ${esc(f.url)}">🔗 <span class="att-nm">${esc(f.name || linkName(f.url))}</span></a>${ed ? `<button type="button" class="att-x att-ren" data-act="linkRename" data-k="${esc(k)}" data-i="${i}" aria-label="링크 이름 바꾸기" title="이름 바꾸기">✎</button><button type="button" class="att-x" data-act="attDel" data-k="${esc(k)}" data-i="${i}" aria-label="링크 빼기">×</button>` : ""}</span>`;
 function attChips(k){ const L = attList(k); return L.length ? `<div class="att-row">${L.map((f, i) => f.url ? linkChip(k, f, i, false) : `<button type="button" class="att-chip" data-act="attOpen" data-k="${esc(k)}" data-i="${i}" title="눌러서 받기 · ${esc(f.name)}">${attIcon(f.mime, f.name)} <span class="att-nm">${esc(f.name)}</span></button>`).join("")}</div>` : ""; }
 function attHtml(k){ const L = attList(k);
   return `<div class="att-box" data-k="${esc(k)}" title="파일이나 링크를 여기로 끌어다 놓아도 돼요">${L.map((f, i) => f.url ? linkChip(k, f, i, true) : `<span class="att-chip ed"><button type="button" class="att-o" data-act="attOpen" data-k="${esc(k)}" data-i="${i}" title="눌러서 받기">${attIcon(f.mime, f.name)} <span class="att-nm">${esc(f.name)}</span> <span class="muted small">${fmtSize(f.size||0)}</span></button><button type="button" class="att-x" data-act="attDel" data-k="${esc(k)}" data-i="${i}" aria-label="${esc(f.name)} 빼기">×</button></span>`).join("")}<button type="button" class="btn sm ghost att-add" data-act="attAdd" data-k="${esc(k)}">📎 파일 붙이기</button>
-    <span class="att-lk"><input type="text" class="att-lk-in" data-noko data-k="${esc(k)}" data-enter="linkAdd" placeholder="🔗 링크 붙여넣기 · 파일은 여기로 끌어다 놓아도 돼요" autocomplete="off" inputmode="url"><button type="button" class="btn sm" data-act="linkAdd" data-k="${esc(k)}">링크 넣기</button></span></div>`; }
-function linkSave(k, raw){ raw = String(raw||"").trim(); if(!raw) return 0; const urls = raw.match(URL_RE) || (linkFix(raw) ? [raw] : []); if(!urls.length) return -1;
-  const nm = urls.length === 1 ? raw.replace(urls[0], "").replace(/[:：\-–|]\s*$/, "").trim() : ""; S.att ||= {}; const L = (S.att[k] ||= []); let n = 0;
+    <span class="att-lk"><input type="text" class="att-lk-nm" data-k="${esc(k)}" data-enter="linkAdd" placeholder="링크 이름 (선택)" autocomplete="off" aria-label="링크 이름"><input type="text" class="att-lk-in" data-noko data-k="${esc(k)}" data-enter="linkAdd" placeholder="🔗 주소 붙여넣기 · 파일은 끌어다 놓아도 돼요" autocomplete="off" inputmode="url" aria-label="링크 주소"><button type="button" class="btn sm" data-act="linkAdd" data-k="${esc(k)}">링크 넣기</button></span></div>`; }
+function linkSave(k, raw, nameIn){ raw = String(raw||"").trim(); if(!raw) return 0; const urls = raw.match(URL_RE) || (linkFix(raw) ? [raw] : []); if(!urls.length) return -1;
+  const nm = (nameIn || "").trim() || (urls.length === 1 ? raw.replace(urls[0], "").replace(/[:：\-–|]\s*$/, "").trim() : ""); S.att ||= {}; const L = (S.att[k] ||= []); let n = 0;
   urls.forEach(u => { const url = linkFix(u); if(url && !L.some(x => x.url === url)){ L.push({url, name: nm.slice(0, 40) || linkName(url), at: Date.now()}); n++; } }); return n; }
-A.linkAdd = el => { const k = el.dataset.k, inp = el.classList.contains("att-lk-in") ? el : el.parentElement.querySelector(".att-lk-in"); const r = linkSave(k, inp.value);
+A.linkRename = async el => { const L = attList(el.dataset.k), f = L[Number(el.dataset.i)]; if(!f) return; const v = await askText("링크 이름", f.name || linkName(f.url)); if(v === null) return; f.name = v.trim().slice(0, 40) || linkName(f.url); commit(); toast("링크 이름을 바꿨어요"); };
+A.linkAdd = el => { const k = el.dataset.k, box = el.closest(".att-lk"), inp = box.querySelector(".att-lk-in"), nmEl = box.querySelector(".att-lk-nm");
+  if(!inp.value.trim()){ toast(nmEl && nmEl.value.trim() ? "링크 주소도 붙여 넣어 주세요" : "링크 주소를 붙여 넣어 주세요"); inp.focus(); return; } const r = linkSave(k, inp.value, nmEl && nmEl.value);
   if(r < 0){ toast("링크 주소를 못 찾았어요 (예: https://… 또는 www.…)"); inp.focus(); return; } if(!r){ toast("이미 넣은 링크예요"); return; } commit(); toast("링크를 넣었어요"); };
 EN.linkAdd = el => A.linkAdd(el);
 async function attFolder(){ if(SY.attFid) return SY.attFid; let id = await drv.findFolder(ATT_FOLDER); if(!id) id = await drv.createFolder(ATT_FOLDER); SY.attFid = id; saveSY(); return id; }
@@ -5741,7 +5751,7 @@ async function attUploadFiles(k, files){ if(!files.length || attBusy) return;
   document.addEventListener("dragover", e => { const b = box(e); if(!b || document.querySelector(".dw.dragging")) return; e.preventDefault(); e.dataTransfer.dropEffect = "copy"; set(b); });
   document.addEventListener("dragleave", e => { const b = box(e); if(b && !b.contains(e.relatedTarget)) set(null); });
   document.addEventListener("drop", e => { const b = box(e); set(null); if(!b || document.querySelector(".dw.dragging")) return; e.preventDefault();
-    if(b.dataset.pend){ const fl = [...(e.dataTransfer.files || [])]; if(fl.length) pendAddFiles(b.dataset.pend, fl); else { const u = (e.dataTransfer.getData("text/uri-list") || e.dataTransfer.getData("text/plain") || "").split(/\r?\n/).find(l => l && !l.startsWith("#")); if(u && (u.match(URL_RE) || linkFix(u))){ pendOf(b.dataset.pend).links.push(u.trim()); pendPaint(b.dataset.pend); } } return; }
+    if(b.dataset.pend){ const fl = [...(e.dataTransfer.files || [])]; if(fl.length) pendAddFiles(b.dataset.pend, fl); else { const u = (e.dataTransfer.getData("text/uri-list") || e.dataTransfer.getData("text/plain") || "").split(/\r?\n/).find(l => l && !l.startsWith("#")); if(u && (u.match(URL_RE) || linkFix(u))){ pendOf(b.dataset.pend).links.push({u:u.trim(), n:""}); pendPaint(b.dataset.pend); } } return; }
     const k = b.dataset.k; if(!k) return;
     if(liveS){ toast("지난 학년도 기록에는 붙일 수 없어요"); return; }
     const files = [...(e.dataTransfer.files || [])];
@@ -5756,14 +5766,14 @@ async function attUploadFiles(k, files){ if(!files.length || attBusy) return;
 const PEND = {};
 const pendOf = f => (PEND[f] ||= {files:[], links:[]});
 function pendHtml(f, hint){ const P = pendOf(f);
-  return `<div class="att-box pend-box" data-pend="${f}" title="파일이나 링크를 여기로 끌어다 놓아도 돼요">${P.files.map((x, i) => `<span class="att-chip ed"><span class="att-o">${attIcon(x.type, x.name)} <span class="att-nm">${esc(x.name)}</span> <span class="muted small">${fmtSize(x.size)}</span></span><button type="button" class="att-x" data-act="pendDel" data-f="${f}" data-t="f" data-i="${i}" aria-label="빼기">×</button></span>`).join("")}${P.links.map((u, i) => `<span class="att-chip ed att-link"><span class="att-o">🔗 <span class="att-nm">${esc(linkName(linkFix(u.match(URL_RE)?.[0] || u)))}</span></span><button type="button" class="att-x" data-act="pendDel" data-f="${f}" data-t="l" data-i="${i}" aria-label="빼기">×</button></span>`).join("")}<button type="button" class="btn sm ghost att-add" data-act="pendAdd" data-f="${f}">📎 파일</button>
-    <span class="att-lk"><input type="text" class="att-lk-in" data-noko data-f="${f}" data-enter="pendLink" placeholder="🔗 링크 붙여넣기 · 파일은 끌어다 놓아도 돼요" autocomplete="off" inputmode="url"><button type="button" class="btn sm" data-act="pendLink" data-f="${f}">링크</button></span>${hint ? `<span class="small muted">${hint}</span>` : ""}</div>`; }
+  return `<div class="att-box pend-box" data-pend="${f}" title="파일이나 링크를 여기로 끌어다 놓아도 돼요">${P.files.map((x, i) => `<span class="att-chip ed"><span class="att-o">${attIcon(x.type, x.name)} <span class="att-nm">${esc(x.name)}</span> <span class="muted small">${fmtSize(x.size)}</span></span><button type="button" class="att-x" data-act="pendDel" data-f="${f}" data-t="f" data-i="${i}" aria-label="빼기">×</button></span>`).join("")}${P.links.map((l, i) => { const u = typeof l === "string" ? l : l.u, n = typeof l === "string" ? "" : l.n; return `<span class="att-chip ed att-link"><span class="att-o">🔗 <span class="att-nm">${esc(n || linkName(linkFix(u.match(URL_RE)?.[0] || u)))}</span></span><button type="button" class="att-x" data-act="pendDel" data-f="${f}" data-t="l" data-i="${i}" aria-label="빼기">×</button></span>`; }).join("")}<button type="button" class="btn sm ghost att-add" data-act="pendAdd" data-f="${f}">📎 파일</button>
+    <span class="att-lk"><input type="text" class="att-lk-nm" data-f="${f}" data-enter="pendLink" placeholder="링크 이름 (선택)" autocomplete="off" aria-label="링크 이름"><input type="text" class="att-lk-in" data-noko data-f="${f}" data-enter="pendLink" placeholder="🔗 주소 붙여넣기 · 파일은 끌어다 놓아도 돼요" autocomplete="off" inputmode="url" aria-label="링크 주소"><button type="button" class="btn sm" data-act="pendLink" data-f="${f}">링크</button></span>${hint ? `<span class="small muted">${hint}</span>` : ""}</div>`; }
 function pendPaint(f){ const old = document.querySelector(`.pend-box[data-pend="${f}"]`); if(!old) return; const tmp = document.createElement("div"); tmp.innerHTML = pendHtml(f, old.querySelector(":scope > .small.muted")?.textContent || ""); old.replaceWith(tmp.firstElementChild); }
 function pendAddFiles(f, files){ const ok = files.filter(x => x.size <= ATT_MAX); if(ok.length < files.length) toast(`${fmtSize(ATT_MAX)}보다 큰 파일은 빼고 넣었어요`); pendOf(f).files.push(...ok); pendPaint(f); if(ok.length) toast(`파일 ${ok.length}개를 붙여 둘게요 · 넣기(추가)를 누르면 올라가요`); }
 A.pendAdd = el => { const f = el.dataset.f, inp = document.createElement("input"); inp.type = "file"; inp.multiple = true; inp.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0"; document.body.appendChild(inp);
   inp.onchange = () => { const L = [...inp.files]; inp.remove(); if(L.length) pendAddFiles(f, L); }; inp.click(); };
-A.pendLink = el => { const f = el.dataset.f, inp = el.classList.contains("att-lk-in") ? el : el.parentElement.querySelector(".att-lk-in"), v = inp.value.trim(); if(!v) return;
-  if(!(v.match(URL_RE) || linkFix(v))){ toast("링크 주소를 못 찾았어요 (예: https://… 또는 www.…)"); return; } pendOf(f).links.push(v); inp.value = ""; pendPaint(f); };
+A.pendLink = el => { const f = el.dataset.f, box = el.closest(".att-lk"), inp = box.querySelector(".att-lk-in"), nmEl = box.querySelector(".att-lk-nm"), v = inp.value.trim(); if(!v){ inp.focus(); return; }
+  if(!(v.match(URL_RE) || linkFix(v))){ toast("링크 주소를 못 찾았어요 (예: https://… 또는 www.…)"); return; } pendOf(f).links.push({u:v, n:(nmEl && nmEl.value.trim()) || ""}); pendPaint(f); };
 EN.pendLink = el => A.pendLink(el);
 A.pendDel = el => { const P = pendOf(el.dataset.f); (el.dataset.t === "f" ? P.files : P.links).splice(Number(el.dataset.i), 1); pendPaint(el.dataset.f); };
 /* 새로 생긴 항목 찾기: 넣기 전후의 아이디 비교 */
@@ -5772,7 +5782,7 @@ const pendSnap = () => Object.fromEntries(PEND_SRC.map(([k, g]) => [k, new Set((
 function pendNewKeys(before){ const out = []; PEND_SRC.forEach(([k, g]) => (g() || []).forEach(x => { if(!before[k].has(x.id)) out.push(k + ":" + x.id); })); return out; }
 async function pendFlush(f, keys){ const P = PEND[f]; if(!P || (!P.files.length && !P.links.length)) return; delete PEND[f];
   if(!keys.length){ toast("붙여 둔 파일을 넣을 곳을 못 찾았어요"); return; }
-  if(P.links.length){ keys.forEach(k => linkSave(k, P.links.join(" "))); commit(); }
+  if(P.links.length){ keys.forEach(k => P.links.forEach(l => typeof l === "string" ? linkSave(k, l) : linkSave(k, l.u, l.n))); commit(); }
   if(P.files.length){ if(GMODE && !gTokenOk()){ PEND[f] = {files:P.files, links:[]}; toast("구글 로그인 뒤 다시 넣어 주세요 (파일은 붙여 둔 채로 있어요)"); setTimeout(() => gLogin("attReady"), 600); return; }
     const k0 = keys[0], n0 = attList(k0).length; await attUploadFiles(k0, P.files);
     const added = attList(k0).slice(n0); if(added.length && keys.length > 1){ keys.slice(1).forEach(k => { (S.att[k] ||= []).push(...added.map(x => ({...x}))); }); commit(); } } }
