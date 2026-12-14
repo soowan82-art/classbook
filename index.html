@@ -492,7 +492,9 @@ body.wg-over .app::after{content:"여기에 놓으면 주간학습안내로 읽�
 .todo span{flex:1;word-break:break-word}
 .todo.done span{color:var(--muted);text-decoration:line-through}
 .todo .x{visibility:hidden}
-.mv-next{border:1px solid var(--line);background:var(--surface);color:var(--accent-ink);font:inherit;font-size:calc(11.5px*var(--fs,1));padding:1px 7px;border-radius:999px;cursor:pointer;white-space:nowrap;flex:none;align-self:center;margin-left:4px}.mv-next:hover{border-color:var(--accent);background:var(--accent-soft)}.mv-next.big{font-size:calc(12.5px*var(--fs,1));padding:4px 10px}
+.mv-next{border:1px solid var(--line);background:var(--surface);color:var(--accent-ink);font:inherit;font-size:calc(11.5px*var(--fs,1));padding:1px 7px;border-radius:999px;cursor:pointer;white-space:nowrap;flex:none;align-self:center;margin-left:4px}.mv-next:hover{border-color:var(--accent);background:var(--accent-soft)}.mv-next.in{display:inline-block;vertical-align:1px;margin-left:4px;padding:0 6px;font-size:calc(11px*var(--fs,1));line-height:1.6}
+.week .mv-next.in{font-size:calc(10.5px*var(--fs,1));padding:0 5px}
+.mv-next.big{font-size:calc(12.5px*var(--fs,1));padding:4px 10px}
 .add{border:0;border-top:1px solid var(--line);border-radius:0 0 12px 12px;padding:9px 12px;background:transparent;width:100%}
 .add:focus{box-shadow:none;background:var(--bg)}
 .wkend{display:flex;flex-direction:column}
@@ -941,7 +943,7 @@ A.calWReset = () => { LOOK.calw = 0; saveLook(); render(); };
 A.lookAccent = el => { LOOK.accent = el.dataset.v; saveLook(); render(); };
 A.lookTone = el => { LOOK.tone = el.dataset.v; saveLook(); render(); };
 A.lookMode = el => { LOOK.mode = el.dataset.v; saveLook(); render(); };
-const APP_VER = "2026.12.14-4";
+const APP_VER = "2026.12.14-5";
 const LOGO_SVG = `<svg class="brand-logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" style="fill:var(--brand,#1F6E8C)"/><g transform="translate(256 258) scale(1.13) translate(-256 -258)"><rect x="140" y="112" width="232" height="292" rx="30" fill="#FFFFFF"/><rect x="140" y="112" width="44" height="292" rx="22" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 18%, #fff)"/><rect x="162" y="112" width="22" height="292" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 18%, #fff)"/><path d="M318 112 H352 V214 L335 198 L318 214 Z" fill="#F2B84B"/><path d="M212 196 L236 220 L284 168" fill="none" style="stroke:var(--accent-ink,#1F6E8C)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/><rect x="212" y="262" width="124" height="16" rx="8" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 45%, #fff)"/><rect x="212" y="306" width="96" height="16" rx="8" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 45%, #fff)"/><rect x="212" y="350" width="112" height="16" rx="8" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 26%, #fff)"/></g></svg>`;
 let storageOK = true;
 /* 학급 여러 개: 학급마다 따로 저장한다. 처음 학급(c1)은 예전 저장 위치를 그대로 쓴다 */
@@ -1853,8 +1855,8 @@ function todoLi(date, it){
   const {k, x} = it, late = !x.done && x.due && x.due < date;
   const tag = k==="sub" ? `<span class="todo-k sub">제출</span>` : (x.cat && x.cat!=="학급" ? `<span class="todo-k">${esc(x.cat)}</span>` : "");
   return `<li class="todo ${x.done?"done":""} ${late?"late":""}"><input type="checkbox" ${x.done?"checked":""} data-ch="${k==="sub"?"subDone":"taskDone"}" data-id="${x.id}" aria-label="${k==="sub"?"제출함":"완료"}">
-    <span class="todo-t" data-act="todoOpen" data-k="${k}" data-id="${x.id}" title="업무 관리에서 열기">${tag}${esc(x.title)}${k==="sub"&&x.to?` <span class="muted">→ ${esc(x.to)}</span>`:""}${late?` <span class="todo-late">${md(x.due)} 마감</span>`:""}</span>
-    ${!x.done && x.due ? `<button class="mv-next " data-act="dueNext" data-k="${k}" data-id="${x.id}" title="마감을 다음 날(주말·쉬는 날 건너뜀)로 미루기">${nextLabel(x.due)}</button>` : ""}<button class="x" data-act="delTodo" data-k="${k}" data-id="${x.id}" aria-label="삭제">×</button></li>`;
+    <span class="todo-t" data-act="todoOpen" data-k="${k}" data-id="${x.id}" title="업무 관리에서 열기">${tag}${esc(x.title)}${k==="sub"&&x.to?` <span class="muted">→ ${esc(x.to)}</span>`:""}${late?` <span class="todo-late">${md(x.due)} 마감</span>`:""}${!x.done && x.due ? ` <button class="mv-next in" data-act="dueNext" data-k="${k}" data-id="${x.id}" title="마감을 다음 날(주말·쉬는 날 건너뜀)로 미루기">${nextLabel(x.due)}</button>` : ""}</span>
+    <button class="x" data-act="delTodo" data-k="${k}" data-id="${x.id}" aria-label="삭제">×</button></li>`;
 }
 EN.addTodo = el => { let v = el.value.trim(); if(!v) return;
   (S.tasks ||= []).push({id:uid(), title:v, due:el.dataset.date, cat:"학급", note:"", done:false, doneAt:"", created:today()});
