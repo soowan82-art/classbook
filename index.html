@@ -943,7 +943,7 @@ A.calWReset = () => { LOOK.calw = 0; saveLook(); render(); };
 A.lookAccent = el => { LOOK.accent = el.dataset.v; saveLook(); render(); };
 A.lookTone = el => { LOOK.tone = el.dataset.v; saveLook(); render(); };
 A.lookMode = el => { LOOK.mode = el.dataset.v; saveLook(); render(); };
-const APP_VER = "2026.12.14-7";
+const APP_VER = "2026.12.15-1";
 const LOGO_SVG = `<svg class="brand-logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" style="fill:var(--brand,#1F6E8C)"/><g transform="translate(256 258) scale(1.13) translate(-256 -258)"><rect x="140" y="112" width="232" height="292" rx="30" fill="#FFFFFF"/><rect x="140" y="112" width="44" height="292" rx="22" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 18%, #fff)"/><rect x="162" y="112" width="22" height="292" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 18%, #fff)"/><path d="M318 112 H352 V214 L335 198 L318 214 Z" fill="#F2B84B"/><path d="M212 196 L236 220 L284 168" fill="none" style="stroke:var(--accent-ink,#1F6E8C)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/><rect x="212" y="262" width="124" height="16" rx="8" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 45%, #fff)"/><rect x="212" y="306" width="96" height="16" rx="8" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 45%, #fff)"/><rect x="212" y="350" width="112" height="16" rx="8" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 26%, #fff)"/></g></svg>`;
 let storageOK = true;
 /* 학급 여러 개: 학급마다 따로 저장한다. 처음 학급(c1)은 예전 저장 위치를 그대로 쓴다 */
@@ -2767,6 +2767,52 @@ VIEWS.grades = () => {
       </tbody></table></div>` : `<div class="empty">왼쪽에서 평가를 추가하거나 골라 주세요</div>`}</div>
   </div>`;
 };
+
+/* ───────── 성적 붙여넣기: 구글 시트·엑셀에서 복사한 것을 알아서 학생별로 ─────────
+   ① 번호·이름·점수가 같이 있으면 번호(또는 이름)로 맞춤  ② 점수만 한 줄씩이면 번호 순서대로(붙여넣은 칸의 학생부터) */
+const gNz = x => String(x||"").replace(/\s+/g, "");
+function gLvMatch(a, v){ const t = gNz(v); if(!t) return null; const L = a.levels || LEVELS;
+  return L.find(l => gNz(l) === t) || L.find(l => gNz(l).startsWith(t) || t.startsWith(gNz(l))) || ({"상":L[0],"A":L[0],"◎":L[0],"중":L[1],"B":L[1],"○":L[1],"하":L[L.length-1],"C":L[2]||L[1],"△":L[2]||L[1]})[t] || null; }
+function gParsePaste(a, text, startSid){
+  const st = sorted(), byNo = new Map(st.map(x => [String(x.no), x])), lines = String(text||"").replace(/\r/g, "").split("\n");
+  while(lines.length && !lines[lines.length-1].trim()) lines.pop();
+  const val = c => { const t = String(c||"").trim(); if(!t) return undefined; if(a.mode === "level") return gLvMatch(a, t); const n = Number(t.replace(/점$/, "").replace(/,/g, "")); return isFinite(n) && t !== "" ? Math.max(0, Math.min(a.max, n)) : null; };
+  const rows = lines.map(l => l.split(/\t|\s{2,}|,(?=\s*\S)/).map(c => c.trim()));
+  // 각 줄에서 학생 찾기
+  const keyed = rows.map(cells => { let stu = null, rest = cells.slice();
+    const nameI = rest.findIndex(c => st.some(x => gNz(x.name) === gNz(c))); if(nameI >= 0){ stu = st.find(x => gNz(x.name) === gNz(rest[nameI])); rest.splice(nameI, 1); }
+    const nums = rest.map((c, i) => [c, i]).filter(([c]) => /^\d{1,2}(번)?$/.test(c));
+    if(rest.length >= 2 && nums.length && nums[0][1] === 0 && byNo.has(nums[0][0].replace("번",""))){ const s2 = byNo.get(nums[0][0].replace("번","")); if(!stu || stu === s2){ stu = s2; rest.splice(0, 1); } }
+    const v = rest.map(val).find(x => x !== undefined && x !== null); const blank = rest.every(c => !c);
+    return {stu, v: v === undefined ? null : v, blank, raw: cells.join(" ")}; });
+  const out = [], keyedN = keyed.filter(r => r.stu).length;
+  if(keyedN >= Math.max(1, Math.ceil(keyed.filter(r => !r.blank).length / 2))){ keyed.forEach(r => { if(r.stu && r.v !== null) out.push([r.stu, r.v]); }); return {out, how:"번호·이름으로 맞춤"}; }
+  // 값만 있는 줄: 머리줄(글자)은 빼고 번호 순서대로
+  let vals = keyed.map(r => r.blank ? "" : r.v); while(vals.length && vals[0] === null) vals.shift();
+  let i0 = Math.max(0, st.findIndex(x => x.id === startSid));
+  vals.forEach((v, j) => { const stu = st[i0 + j]; if(stu && v !== "" && v !== null) out.push([stu, v]); });
+  return {out, how: `${st[i0] ? st[i0].no + "번" : "1번"}부터 번호 순서대로`}; }
+function gApplyPaste(a, res){ let n = 0, skip = 0; res.out.forEach(([stu, v]) => { if(gExcl(a, stu.id)){ skip++; return; } if(a.absent) delete a.absent[stu.id]; a.scores[stu.id] = v; n++; }); commit(); return [n, skip]; }
+document.addEventListener("paste", e => { if(location.hash.replace("#","") !== "grades" || !ui.gradeSel) return;
+  const t0 = e.target, cell = t0 && t0.closest && t0.closest('[data-ch="gScore"],[data-act="gLevel"],.lv'), other = t0 && t0.closest && t0.closest("input,textarea,select,[contenteditable]");
+  if(!cell && other) return;   // 다른 입력칸에 붙여넣는 건 그대로
+  const el = cell ? (cell.dataset.s ? cell : (cell.querySelector("[data-s]") || cell)) : {dataset:{}};
+  const txt = (e.clipboardData || window.clipboardData)?.getData("text") || ""; if(!/[\n\t]/.test(txt.trim())) return;   // 한 칸짜리는 그냥 붙여넣기
+  e.preventDefault(); const a = S.assessments.find(x => x.id === ui.gradeSel); if(!a) return; if(a.fin){ toast("평가 완료로 잠겨 있어요. '평가 완료 풀기' 뒤에 붙여 넣어 주세요"); return; }
+  const r = gParsePaste(a, txt, el.dataset && el.dataset.s); if(!r.out.length){ toast("붙여 넣은 내용에서 점수를 못 찾았어요"); return; }
+  const [n, sk] = gApplyPaste(a, r); toast(`${n}명 ${a.mode==="level"?"등급을":"점수를"} 넣었어요 (${r.how})${sk ? ` · 제외 ${sk}명은 건너뜀` : ""} · 잘못됐으면 ↶ 되돌리기`); }, true);
+A.gPasteOpen = () => { const a = S.assessments.find(x => x.id === ui.gradeSel); if(!a) return; if(a.fin){ toast("평가 완료로 잠겨 있어요"); return; }
+  const bg = document.createElement("div"); bg.className = "modal-bg";
+  bg.innerHTML = `<div class="modal" role="dialog" aria-modal="true" style="max-width:560px;width:94vw"><b>시트·엑셀에서 붙여넣기</b>
+    <div class="small muted" style="margin:6px 0 8px">구글 시트나 엑셀에서 복사해 아래에 붙여 넣으세요.<br>· <b>번호·이름·${a.mode==="level"?"등급":"점수"}</b>을 같이 복사하면 번호(이름)로 맞춰 넣어요.<br>· <b>${a.mode==="level"?"등급":"점수"} 칸만</b> 복사하면 1번부터 번호 순서대로 넣어요. 빈 칸은 건너뛰어요.</div>
+    <textarea class="gp-ta" rows="9" style="width:100%;font-family:inherit" placeholder="여기에 붙여넣기 (Ctrl+V)"></textarea>
+    <div class="gp-pv small" style="margin-top:8px;max-height:150px;overflow:auto"></div>
+    <div class="row" style="justify-content:flex-end;margin-top:10px;gap:6px"><button class="btn" data-k="0">취소</button><button class="btn pri" data-k="1" disabled>넣기</button></div></div>`;
+  const ta = bg.querySelector(".gp-ta"), pv = bg.querySelector(".gp-pv"), ok = bg.querySelector('[data-k="1"]'); let res = null;
+  ta.addEventListener("input", () => { res = ta.value.trim() ? gParsePaste(a, ta.value, null) : null; ok.disabled = !(res && res.out.length);
+    pv.innerHTML = !res ? "" : res.out.length ? `<b>${res.out.length}명</b> 넣을 수 있어요 <span class="muted">(${res.how})</span><div style="margin-top:4px">${res.out.map(([s, v]) => `<span class="g-nm">${s.no}. ${esc(s.name)} <b>${esc(String(v))}</b></span>`).join(" ")}</div>` : `<span style="color:var(--warn)">${a.mode==="level"?"등급":"점수"}을 못 찾았어요. 숫자나 '${esc((a.levels||LEVELS)[0])}' 같은 등급이 들어 있는지 봐 주세요.</span>`; });
+  bg.addEventListener("click", e => { const k = e.target.dataset.k; if(k === "0" || e.target === bg) bg.remove(); else if(k === "1" && res){ const [n, sk] = gApplyPaste(a, res); bg.remove(); toast(`${n}명 넣었어요${sk ? ` · 제외 ${sk}명은 건너뜀` : ""} · 잘못됐으면 ↶ 되돌리기`); } });
+  document.body.appendChild(bg); ta.focus(); };
 A.addGrade = () => { const t = $("#gTitle").value.trim(); if(!t){ $("#gTitle").focus(); return; } const tab = ui.gTab || "perf";
   const a = {id:uid(), subject:$("#gSub").value.trim()||"기타", title:t, date:(looseRange($("#gDate")?.value)||[today()])[0], kind:tab, mode: tab==="test" ? "score" : "level", levels:LEVELS.slice(), max:100, scores:{}};
   if(tab === "test"){ const mx = Number($("#gMaxNew").value); if(!(mx > 0)){ toast("몇 점 만점인지 적어 주세요"); $("#gMaxNew").focus(); return; } a.max = mx; a.testType = $("#gType").value; }
@@ -2780,7 +2826,7 @@ A.gradeSel = el => { ui.gradeSel = el.dataset.id; ui.gBulk = null; render(); };
 function gBulkBar(a){
   const B = ui.gBulk;
   if(!B) return `<div class="g-bulk"><b class="small">일괄 입력</b>${a.mode==="level" ? a.levels.map(l=>`<button class="btn sm" data-act="gBulk" data-l="${esc(l)}">${esc(l)} 일괄 입력</button>`).join("")
-    : `<input type="number" id="gBulkScore" class="scoreIn num" min="0" max="${a.max}" placeholder="점수" style="width:80px" data-enter="gBulk"><button class="btn sm" data-act="gBulk">이 점수 일괄 입력</button>`}<span class="small muted">고른 뒤 학생을 여러 명 눌러 한 번에 넣어요</span></div>`;
+    : `<input type="number" id="gBulkScore" class="scoreIn num" min="0" max="${a.max}" placeholder="점수" style="width:80px" data-enter="gBulk"><button class="btn sm" data-act="gBulk">이 점수 일괄 입력</button>`}<span class="small muted">고른 뒤 학생을 여러 명 눌러 한 번에 넣어요</span><button class="btn sm" data-act="gPasteOpen" title="구글 시트·엑셀에서 복사한 점수를 한 번에 (표의 칸에 바로 Ctrl+V 해도 돼요)">📋 시트·엑셀에서 붙여넣기</button></div>`;
   const n = B.sel.length;
   return `<div class="g-bulk on"><div><b>'${esc(String(B.v))}'</b>을(를) 넣을 학생을 누르세요 <span class="pill acc num">${n}명 선택</span></div>
     <div class="row" style="gap:6px"><button class="btn sm" data-act="gPickAll" data-k="all">모두</button><button class="btn sm" data-act="gPickAll" data-k="empty">미입력 학생만</button><button class="btn sm" data-act="gPickAll" data-k="none">선택 해제</button>
