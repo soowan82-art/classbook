@@ -737,6 +737,8 @@ html[data-fit=tablet] .tiles{grid-template-columns:repeat(auto-fill,minmax(104px
 .fx-hit{animation:fxHit .6s cubic-bezier(.2,1.6,.4,1)}@keyframes fxHit{0%{transform:scale(.6);opacity:.3}60%{transform:scale(1.22);text-shadow:0 0 22px var(--accent)}100%{transform:scale(1)}}
 .fx-in{animation:fxIn .35s cubic-bezier(.2,1.5,.4,1)}@keyframes fxIn{0%{transform:translateY(10px) scale(.85);opacity:0}100%{transform:none;opacity:1}}
 .fx-confetti{position:fixed;inset:0;pointer-events:none;z-index:2000}
+#gPrintWrap{position:fixed;inset:0;z-index:1400;background:var(--bg);display:flex;flex-direction:column;padding:10px;gap:6px}.gpr-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.gpr-frame{flex:1;width:100%;border:1px solid var(--line);border-radius:10px;background:#fff}
+.gs-each{display:flex;flex-direction:column;align-items:flex-end;gap:1px;margin-top:4px;font-size:calc(12px*var(--fs,1));color:var(--muted);font-weight:400}.gs-each b{color:var(--ink)}
 .gp-stage{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;min-height:120px}.gp-chip{font-size:calc(34px*var(--fs,1));font-weight:800;color:var(--accent-ink);background:var(--accent-soft);border-radius:16px;padding:10px 22px}
 .fx-big{position:fixed;inset:0;z-index:1500;background:#0f161e;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;cursor:pointer}
 .fx-big-t{font-size:clamp(20px,3vw,34px);opacity:.75}.fx-big-n{font-size:clamp(60px,14vw,200px);font-weight:800;letter-spacing:-2px;line-height:1.1;text-align:center}.fx-big-n.fx-rolling{color:#9fb3c8!important}.fx-big-h{font-size:calc(14px*var(--fs,1));opacity:.5}
@@ -944,7 +946,7 @@ A.calWReset = () => { LOOK.calw = 0; saveLook(); render(); };
 A.lookAccent = el => { LOOK.accent = el.dataset.v; saveLook(); render(); };
 A.lookTone = el => { LOOK.tone = el.dataset.v; saveLook(); render(); };
 A.lookMode = el => { LOOK.mode = el.dataset.v; saveLook(); render(); };
-const APP_VER = "2026.12.16-1";
+const APP_VER = "2026.12.16-2";
 const LOGO_SVG = `<svg class="brand-logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" style="fill:var(--brand,#1F6E8C)"/><g transform="translate(256 258) scale(1.13) translate(-256 -258)"><rect x="140" y="112" width="232" height="292" rx="30" fill="#FFFFFF"/><rect x="140" y="112" width="44" height="292" rx="22" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 18%, #fff)"/><rect x="162" y="112" width="22" height="292" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 18%, #fff)"/><path d="M318 112 H352 V214 L335 198 L318 214 Z" fill="#F2B84B"/><path d="M212 196 L236 220 L284 168" fill="none" style="stroke:var(--accent-ink,#1F6E8C)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/><rect x="212" y="262" width="124" height="16" rx="8" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 45%, #fff)"/><rect x="212" y="306" width="96" height="16" rx="8" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 45%, #fff)"/><rect x="212" y="350" width="112" height="16" rx="8" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 26%, #fff)"/></g></svg>`;
 let storageOK = true;
 /* 학급 여러 개: 학급마다 따로 저장한다. 처음 학급(c1)은 예전 저장 위치를 그대로 쓴다 */
@@ -2747,7 +2749,7 @@ VIEWS.grades = () => {
         <label class="f">만점<input type="number" id="gMaxNew" min="1" value="100" data-enter="addGrade"></label>
         ${dateTextHtml("g", today(), true)}
       </div>`;
-  return header("성적 입력", "수행평가는 등급으로, 단원평가·형성평가는 점수로 입력해요.", `<button class="btn" data-act="gradeExport">전체 성적 내보내기</button>`) + `
+  return header("성적 입력", "수행평가는 등급으로, 단원평가·형성평가는 점수로 입력해요.", `<button class="btn" data-act="gPrintOpen">🖨 출력본</button><button class="btn" data-act="gradeExport">전체 성적 내보내기</button>`) + `
   <div class="row" style="gap:10px;margin-bottom:14px;flex-wrap:wrap"><div class="seg big-seg"><button class="${tab==="perf"?"on":""}" data-act="gTab" data-v="perf">수행평가 <span class="num muted">${nP}</span></button><button class="${tab==="test"?"on":""}" data-act="gTab" data-v="test">단원·형성평가 <span class="num muted">${nT}</span></button></div>
     <div class="seg"><button class="${ui.gGroup==="subj"?"on":""}" data-act="gGroup" data-v="subj">과목별</button><button data-act="gGroup" data-v="stu">학생별</button><button class="${ui.gGroup==="month"?"on":""}" data-act="gGroup" data-v="month">월별</button></div></div>
   <div class="split">
@@ -2910,9 +2912,9 @@ function gStuView(){
     ${subjs.map(sb => { const npL = perf.filter(a=>a.subject===sb && a.mode==="level").length, npS = perf.filter(a=>a.subject===sb && a.mode==="score").length, nt = test.filter(a=>a.subject===sb).length, pa = pAvg(s.id, sb), ps = pScA(s.id, sb), ta = tAvg(s.id, sb), pc = clsAvg(pAvg, sb), psc = clsAvg(pScA, sb), tc = clsAvg(tAvg, sb);
       const pCell = [npL ? `<b>${lvName(pa)}</b> <span class="small muted num">${pa===null?"":pa.toFixed(2)+"점 · "}등급 ${npL}개</span>` : "", npS ? `<b class="num">${ps===null?"-":ps.toFixed(1)}</b> <span class="small muted">점(100점 환산) · 점수 ${npS}개</span>` : ""].filter(Boolean).join("<br>") || `<span class="muted">-</span>`;
       const pcCell = [npL ? `${lvName(pc)}${pc===null?"":` (${pc.toFixed(2)})`}` : "", npS && psc!==null ? `${psc.toFixed(1)}점` : ""].filter(Boolean).join("<br>");
-      return `<tr><td>${subjChip(sb,"sm")}</td><td>${pCell}</td><td class="small muted">${pcCell}</td><td class="r num">${nt ? `<b>${ta===null?"-":ta.toFixed(1)}</b> <span class="small muted">· ${nt}개</span>` : `<span class="muted">-</span>`}</td><td class="r num small muted">${nt && tc!==null ? tc.toFixed(1) : ""}</td></tr>`; }).join("")}</tbody></table></div><div class="small muted">수행평가 평균은 매우 잘함 4 · 잘함 3 · 보통 2 · 노력 요함 1로 바꿔 낸 평균이에요. 단원·형성평가는 100점 만점으로 바꿔 낸 평균이에요.</div>` : "";
+      return `<tr><td>${subjChip(sb,"sm")}</td><td>${pCell}</td><td class="small muted">${pcCell}</td><td class="r num">${nt ? `<b>${ta===null?"-":ta.toFixed(1)}</b> <span class="small muted">· ${nt}개</span><div class="gs-each">${test.filter(a=>a.subject===sb).map(a => { const f = gFinal(a, s.id); return `<span title="${esc(a.title)}${a.date?" · "+md(a.date):""}">${esc(a.testType ? a.testType.replace("평가","") + " " : "")}${esc(a.title)} <b>${gAbsent(a, s.id) ? "미응시" : f===undefined||f==="" ? "-" : esc(String(f))}</b><span class="muted">/${a.max}</span></span>`; }).join("")}</div>` : `<span class="muted">-</span>`}</td><td class="r num small muted">${nt && tc!==null ? tc.toFixed(1) : ""}</td></tr>`; }).join("")}</tbody></table></div><div class="small muted">수행평가 평균은 매우 잘함 4 · 잘함 3 · 보통 2 · 노력 요함 1로 바꿔 낸 평균이에요. 단원·형성평가는 100점 만점으로 바꿔 낸 평균이에요.</div>` : "";
   const i = st.indexOf(s);
-  return header("성적 입력", "학생별로 모든 평가 결과를 한눈에 보고 바로 고칠 수 있어요.", `<button class="btn" data-act="gradeExport">전체 성적 내보내기</button>`) + `
+  return header("성적 입력", "학생별로 모든 평가 결과를 한눈에 보고 바로 고칠 수 있어요.", `<button class="btn" data-act="gPrintOpen">🖨 출력본</button><button class="btn" data-act="gradeExport">전체 성적 내보내기</button>`) + `
   <div class="row" style="gap:10px;margin-bottom:14px;flex-wrap:wrap"><div class="seg big-seg"><button data-act="gTab" data-v="perf">수행평가 <span class="num muted">${nP}</span></button><button data-act="gTab" data-v="test">단원·형성평가 <span class="num muted">${nT}</span></button></div>
     <div class="seg"><button data-act="gGroup" data-v="subj">과목별</button><button class="on" data-act="gGroup" data-v="stu">학생별</button><button data-act="gGroup" data-v="month">월별</button></div></div>
   <div class="split">
@@ -2956,6 +2958,52 @@ CH.gDate = el => { const a = S.assessments.find(x=>x.id===ui.gradeSel), r = loos
 EN.gDateEn = el => el.blur();
 CH.gDatePop = el => { if(!el.value) return; const a = S.assessments.find(x=>x.id===ui.gradeSel); a.date = el.value; commit(); toast(`평가 날짜를 ${md(a.date)}로 바꿨어요`); };
 A.delGrade = async () => { if(await ask("이 평가와 입력한 성적을 삭제할까요?","삭제",true)){ S.assessments = S.assessments.filter(x=>x.id!==ui.gradeSel); ui.gradeSel=null; commit(); } };
+/* ───────── 성적 출력본: 수행평가 / 단원·형성평가 따로, 과목마다 표 하나 ───────── */
+const gpEsc = x => esc(String(x ?? ""));
+const LV_SHORT = l => ({"매우 잘함":"매우잘함","노력 요함":"노력요함"})[l] || l;
+function gPrintDoc(kind, subj, opt = {}){
+  const st = sorted(), L = S.assessments.filter(a => aKind(a) === kind && (!subj || a.subject === subj))
+    .sort((a,b) => gSubjOrder(a.subject)-gSubjOrder(b.subject) || a.subject.localeCompare(b.subject) || (a.date||"").localeCompare(b.date||""));
+  const subs = [...new Set(L.map(a => a.subject))], C = S.cls || {}, title = `${C.year ? C.year + "학년도 " : ""}${C.name || ""} ${kind === "perf" ? "수행평가" : "단원·형성평가"} 결과${subj ? ` (${subj})` : ""}`;
+  const cellOf = (a, s) => gExcl(a, s.id) ? `<td class="c ex">제외</td>` : gAbsent(a, s.id) ? `<td class="c ab">미응시</td>`
+    : (() => { const v = gFinal(a, s.id); if(v === undefined || v === "") return `<td class="c"></td>`; return a.mode === "level" ? `<td class="c lv lv${LEVELS.indexOf(v)}">${gpEsc(opt.short ? LV_SHORT(v) : v)}</td>` : `<td class="c num ${Number(v) === Number(a.max) ? "full" : ""}">${gpEsc(v)}</td>`; })();
+  const avg100 = (s, A) => { const v = A.filter(a => a.mode === "score").map(a => { const f = gFinal(a, s.id); return f === undefined || f === "" ? null : Number(f) / a.max * 100; }).filter(x => x !== null); return v.length ? v.reduce((p,c)=>p+c,0)/v.length : null; };
+  const tables = subs.map(sb => { const A = L.filter(a => a.subject === sb), hasScore = A.some(a => a.mode === "score");
+    const head = `<tr><th class="no">번호</th><th class="nm">이름</th>${A.map(a => `<th class="as"><div>${gpEsc(a.testType && kind === "test" ? a.testType + " · " : "")}${gpEsc(a.title)}</div><small>${a.date ? md(a.date).replace(/\(.\)/, "") : ""}${a.mode === "score" ? ` · ${a.max}점` : ""}</small></th>`).join("")}${hasScore && kind === "test" ? `<th class="as avg">평균<small>100점 환산</small></th>` : ""}</tr>`;
+    const body = st.map(s => { const av = avg100(s, A); return `<tr><td class="no num">${s.no}</td><td class="nm">${gpEsc(s.name)}</td>${A.map(a => cellOf(a, s)).join("")}${hasScore && kind === "test" ? `<td class="c num avg">${av === null ? "" : av.toFixed(1)}</td>` : ""}</tr>`; }).join("");
+    const foot = kind === "test" ? (() => { const row = (lb, fn) => `<tr class="ft"><td colspan="2">${lb}</td>${A.map(a => `<td class="c num">${fn(a)}</td>`).join("")}${hasScore ? `<td class="c"></td>` : ""}</tr>`;
+        const vals = a => st.map(s => gFinal(a, s.id)).filter(v => v !== undefined && v !== "").map(Number);
+        return row("반 평균", a => { const v = vals(a); return v.length ? (v.reduce((p,c)=>p+c,0)/v.length).toFixed(1) : ""; }) + row("응시 인원", a => vals(a).length) + row("만점 인원", a => vals(a).filter(v => v === Number(a.max)).length) + row("미응시", a => st.filter(s => gAbsent(a, s.id)).length || ""); })()
+      : `${LEVELS.map(l => `<tr class="ft"><td colspan="2">${l}</td>${A.map(a => `<td class="c num">${a.mode === "level" ? st.filter(s => gFinal(a, s.id) === l).length : ""}</td>`).join("")}</tr>`).join("")}<tr class="ft"><td colspan="2">미응시·미입력</td>${A.map(a => `<td class="c num">${st.filter(s => !gExcl(a, s.id) && (gAbsent(a, s.id) || gFinal(a, s.id) === undefined || gFinal(a, s.id) === "")).length || ""}</td>`).join("")}</tr>`;
+    return `<section class="sb"><h2>${gpEsc(sb)} <small>${A.length}개</small></h2><table>${head}${body}${opt.foot === false ? "" : foot}</table></section>`; }).join("");
+  const css = `@page{size:A4 ${opt.land ? "landscape" : "portrait"};margin:12mm}*{box-sizing:border-box}body{font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#111;margin:0;font-size:11px}
+    .hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #333;padding-bottom:6px;margin-bottom:10px}.hd h1{font-size:17px;margin:0}.hd .sg{font-size:11px;color:#444}
+    .sb{margin-bottom:14px;break-inside:avoid}.sb h2{font-size:13px;margin:0 0 4px}.sb h2 small{color:#777;font-weight:400}
+    table{border-collapse:collapse;width:100%;table-layout:fixed}th,td{border:1px solid #888;padding:3px 4px;text-align:center;overflow:hidden}th{background:#f1f3f5;font-weight:600;font-size:10.5px;vertical-align:bottom;line-height:1.25}th small{display:block;font-weight:400;color:#666;font-size:9.5px}
+    .no{width:34px}.nm{width:64px;text-align:left}td.nm{white-space:nowrap}.num{font-variant-numeric:tabular-nums}.ab,.ex{color:#888;font-size:10px}.full{font-weight:700}.avg{background:#f8f9fa;font-weight:600}
+    .lv0{font-weight:700}.lv3{color:#555}tr.ft td{background:#fafafa;font-size:10.5px}tr.ft td:first-child{text-align:right;color:#444}
+    .sign{margin-top:16px;display:flex;justify-content:flex-end;gap:28px;font-size:12px}.sign span{border-bottom:1px solid #555;min-width:110px;display:inline-block}`;
+  const sign = opt.sign ? `<div class="sign">담임 확인 <span></span></div>` : "";
+  return {title, n: L.length, html: `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>${gpEsc(title)}</title><style>${css}</style></head><body><div class="hd"><h1>${gpEsc(title)}</h1><div class="sg">출력일 ${md(today())} · ${st.length}명</div></div>${tables || "<p>평가가 없어요.</p>"}${sign}</body></html>`}; }
+A.gPrintOpen = () => { ui.gPrint = {kind: ui.gTab === "test" ? "test" : "perf", subj: "", land: true, sign: true, short: true}; gPrintPaint(); };
+function gPrintPaint(){ const P = ui.gPrint; document.getElementById("gPrintWrap")?.remove(); if(!P) return;
+  const subs = [...new Set(S.assessments.filter(a => aKind(a) === P.kind).map(a => a.subject))].sort((a,b) => gSubjOrder(a)-gSubjOrder(b)), d = gPrintDoc(P.kind, P.subj, P);
+  const w = document.createElement("div"); w.id = "gPrintWrap";
+  w.innerHTML = `<div class="gpr-bar"><b>성적 출력본</b>
+      <div class="seg"><button class="${P.kind==="perf"?"on":""}" data-gp="kind" data-v="perf">수행평가</button><button class="${P.kind==="test"?"on":""}" data-gp="kind" data-v="test">단원·형성평가</button></div>
+      <select data-gp="subj" aria-label="과목"><option value="">모든 과목</option>${subs.map(x => `<option ${x===P.subj?"selected":""}>${esc(x)}</option>`).join("")}</select>
+      <label class="check"><input type="checkbox" data-gp="land" ${P.land?"checked":""}><span>가로 용지</span></label>
+      <label class="check"><input type="checkbox" data-gp="sign" ${P.sign?"checked":""}><span>확인란</span></label>
+      <span style="flex:1"></span><button class="btn pri" data-gp="print">🖨 인쇄</button><button class="btn" data-gp="save">파일로 받기</button><button class="btn ghost" data-gp="close">닫기</button></div>
+    <div class="gpr-note small">평가 ${d.n}개 · 인쇄가 안 열리면 <b>파일로 받기</b>를 누른 뒤 그 파일을 열어 인쇄(Ctrl+P)하세요.</div>
+    <iframe class="gpr-frame" title="출력 미리보기"></iframe>`;
+  document.body.appendChild(w); const fr = w.querySelector("iframe"); fr.srcdoc = d.html;
+  w.addEventListener("click", e => { const b = e.target.closest("[data-gp]"); if(!b) return; const k = b.dataset.gp;
+    if(k === "kind"){ P.kind = b.dataset.v; P.subj = ""; gPrintPaint(); }
+    else if(k === "print"){ try{ fr.contentWindow.focus(); fr.contentWindow.print(); }catch(err){ toast("여기서는 인쇄 창을 열 수 없어요. '파일로 받기'로 받아서 인쇄해 주세요"); } }
+    else if(k === "save") saveFile(`${d.title.replace(/[\\/:*?"<>|]/g, "")}.html`, new Blob([d.html], {type:"text/html"}));
+    else if(k === "close"){ ui.gPrint = null; w.remove(); } });
+  w.addEventListener("change", e => { const b = e.target.closest("[data-gp]"); if(!b) return; const k = b.dataset.gp; if(k === "subj") P.subj = b.value; else P[k] = b.checked; gPrintPaint(); }); }
 A.gradeExport = () => {
   const sheet = (kind) => { const as = S.assessments.filter(a=>aKind(a)===kind).sort((a,b)=>gSubjOrder(a.subject)-gSubjOrder(b.subject)||a.subject.localeCompare(b.subject)||(a.date||"").localeCompare(b.date||""));
     return [["번호","이름",...as.map(a=>`${a.subject}-${kind==="test"?`[${a.testType||"단원평가"}] `:""}${a.title}${kind==="test"?` (${a.max}점)`:""}`)], ...sorted().map(s=>[s.no, s.name, ...as.map(a=>{ const f = gFinal(a, s.id); return hasV(f) ? (gRetakeUsed(a, s.id) ? `${f} (재시험)` : f) : ""; })])]; };
