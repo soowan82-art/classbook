@@ -739,6 +739,8 @@ html[data-fit=tablet] .tiles{grid-template-columns:repeat(auto-fill,minmax(104px
 .fx-confetti{position:fixed;inset:0;pointer-events:none;z-index:2000}
 #gPrintWrap{position:fixed;inset:0;z-index:1400;background:var(--bg);display:flex;flex-direction:column;padding:10px;gap:6px}.gpr-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.gpr-frame{flex:1;width:100%;border:1px solid var(--line);border-radius:10px;background:#fff}
 .gs-each{display:flex;flex-direction:column;align-items:flex-end;gap:1px;margin-top:4px;font-size:calc(12px*var(--fs,1));color:var(--muted);font-weight:400}.gs-each b{color:var(--ink)}.gs-each.l{align-items:flex-start}
+.qe-ov{position:fixed;inset:0;z-index:1300;background:rgba(15,23,42,.38);display:flex;align-items:flex-start;justify-content:center;padding:6vh 12px 12px;overflow:auto}.qe-box{background:var(--card,#fff);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.25);width:min(760px,100%);padding:14px 16px}.qe-box.qe-meet{width:min(920px,100%)}.qe-hd{margin-bottom:6px}.qe-box .att-ed{border:0;padding:0;background:none;margin:0}.att-qe{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}.dtag-row[data-act]{cursor:pointer}.dtag-row[data-act]:hover .nm{text-decoration:underline}.qe-box .task-row.editing{border:0;padding:0;background:none;flex-wrap:wrap}.qe-box>.card{margin:0;box-shadow:none;border:0;padding:4px}
+@media (max-width:700px){.qe-ov{padding:8px}.qe-box .form{grid-template-columns:1fr 1fr!important}.qe-box .form>.f:first-child{grid-column:1/-1}}
 .gp-stage{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;min-height:120px}.gp-chip{font-size:calc(34px*var(--fs,1));font-weight:800;color:var(--accent-ink);background:var(--accent-soft);border-radius:16px;padding:10px 22px}
 .fx-big{position:fixed;inset:0;z-index:1500;background:#0f161e;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;cursor:pointer}
 .fx-big-t{font-size:clamp(20px,3vw,34px);opacity:.75}.fx-big-n{font-size:clamp(60px,14vw,200px);font-weight:800;letter-spacing:-2px;line-height:1.1;text-align:center}.fx-big-n.fx-rolling{color:#9fb3c8!important}.fx-big-h{font-size:calc(14px*var(--fs,1));opacity:.5}
@@ -946,7 +948,7 @@ A.calWReset = () => { LOOK.calw = 0; saveLook(); render(); };
 A.lookAccent = el => { LOOK.accent = el.dataset.v; saveLook(); render(); };
 A.lookTone = el => { LOOK.tone = el.dataset.v; saveLook(); render(); };
 A.lookMode = el => { LOOK.mode = el.dataset.v; saveLook(); render(); };
-const APP_VER = "2026.12.16-3";
+const APP_VER = "2026.12.17-2";
 const LOGO_SVG = `<svg class="brand-logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" style="fill:var(--brand,#1F6E8C)"/><g transform="translate(256 258) scale(1.13) translate(-256 -258)"><rect x="140" y="112" width="232" height="292" rx="30" fill="#FFFFFF"/><rect x="140" y="112" width="44" height="292" rx="22" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 18%, #fff)"/><rect x="162" y="112" width="22" height="292" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 18%, #fff)"/><path d="M318 112 H352 V214 L335 198 L318 214 Z" fill="#F2B84B"/><path d="M212 196 L236 220 L284 168" fill="none" style="stroke:var(--accent-ink,#1F6E8C)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/><rect x="212" y="262" width="124" height="16" rx="8" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 45%, #fff)"/><rect x="212" y="306" width="96" height="16" rx="8" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 45%, #fff)"/><rect x="212" y="350" width="112" height="16" rx="8" style="fill:color-mix(in srgb, var(--brand,#1F6E8C) 26%, #fff)"/></g></svg>`;
 let storageOK = true;
 /* 학급 여러 개: 학급마다 따로 저장한다. 처음 학급(c1)은 예전 저장 위치를 그대로 쓴다 */
@@ -1284,7 +1286,7 @@ function commit(){ uForce = true; persist(); uForce = false; render(); }
 
 /* ───────── 라우팅 ───────── */
 function route(){ const h = location.hash.slice(1); return TITLE[h] && (S.menus[h] || ALWAYS.includes(h)) ? h : "today"; }
-window.addEventListener("hashchange", async () => { $("#side").classList.remove("open"); if(ui.ttDraft && location.hash.slice(1)!=="timetable") await ttDraftLeave(); render(); $("#main").scrollTop = 0; });
+window.addEventListener("hashchange", async () => { if(ui.qe){ if(ui.qe === "att") ui.attEdit = null; ui.qe = null; ui.taskEdit = ui.subEdit = ui.meetEdit = ui.eventEdit = null; } $("#side").classList.remove("open"); if(ui.ttDraft && location.hash.slice(1)!=="timetable") await ttDraftLeave(); render(); $("#main").scrollTop = 0; });
 
 function renderSide(cur){
   const days = S.lastBackup ? Math.floor((Date.now() - S.lastBackup)/86400000) : null;
@@ -1362,7 +1364,7 @@ function render(){
   const mainTop = $("#main").scrollTop, winY = window.scrollY, prevR = ui._lastRoute; ui._lastRoute = r;
   const ae = document.activeElement, focId = ae && ae.id && ae.closest && ae.closest("#main") && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) ? ae.id : null;
   let focSel = null; try{ if(focId && ae.selectionStart != null) focSel = [ae.selectionStart, ae.selectionEnd]; }catch(e){}
-  $("#main").innerHTML = `<div class="wrap">${archiveBanner()}${syncBanner()}${liveS?"":sampleBanner()}${v}</div>`;
+  $("#main").innerHTML = `<div class="wrap">${archiveBanner()}${syncBanner()}${liveS?"":sampleBanner()}${v}</div>${qeOverlay(r)}`;
   if(r !== "today"){ try{ layoutize(r); }catch(err){ console.error("layout", err); } }
   AFTER[r] && AFTER[r]();
   try{ limFit(); }catch(e){}
@@ -1374,6 +1376,27 @@ function render(){
   requestAnimationFrame(() => { limFit(); document.querySelectorAll("textarea.tt-memo-in").forEach(growTa); if(document.querySelector(".dash")) dashWatch(); if(prevR === r) keepPos(); });
   document.title = `${TITLE[r]} · ${clsName()} 학급일지`;
 }
+
+/* ── 오늘·다이어리에서 할 일·제출·회의·행사를 눌렀을 때 그 자리에서 고치는 창 ── */
+function qeOverlay(r){ if(!ui.qe || !["today","diary"].includes(r)) return "";
+  const k = ui.qe; let body = "", ttl = "";
+  if(k === "task"){ const x = (S.tasks||[]).find(y=>y.id===ui.taskEdit); if(x){ body = taskRow(x); ttl = "할 일 고치기"; } }
+  else if(k === "sub"){ const x = (S.submits||[]).find(y=>y.id===ui.subEdit); if(x){ body = subRow(x); ttl = "제출 고치기"; } }
+  else if(k === "meet"){ const x = (S.meetings||[]).find(y=>y.id===ui.meetEdit); if(x){ body = meetRow(x); ttl = "회의 고치기"; } }
+  else if(k === "event" && ui.eventEdit){ body = eventForm(ui.eventEdit); ttl = ""; }
+  else if(k === "att" && ui.attEdit){ ui.attEdit.view = ui.attView; body = attEditor(); ttl = "출결 고치기"; }
+  if(!body){ ui.qe = null; return ""; }
+  return `<div class="qe-ov"><div class="qe-box qe-${k}" role="dialog" aria-label="${ttl||"행사 고치기"}">${ttl ? `<div class="spread qe-hd"><b>${ttl}</b><button class="x" data-act="qeClose" aria-label="닫기">×</button></div>` : ""}${body}</div></div>`; }
+function attRunAt(sid, d){ const r0 = S.attendance[d]?.[sid]; if(!r0) return [d]; const same = k => { const x = S.attendance[k]?.[sid]; return x && x.reason === r0.reason && x.kind === r0.kind && (x.note||"") === (r0.note||""); };
+  const step = (k, dir) => { let c = addDays(parse(k), dir); for(let i = 0; i < 10 && !isSchoolDay(ymd(c)); i++) c = addDays(c, dir); return ymd(c); };
+  const out = [d]; for(let k = step(d,-1), i = 0; i < 60 && same(k); k = step(k,-1), i++) out.unshift(k); for(let k = step(d,1), i = 0; i < 60 && same(k); k = step(k,1), i++) out.push(k); return out; }
+A.attQe = el => { const sid = el.dataset.s, d = el.dataset.d; if(!S.attendance[d]?.[sid]) return;
+  if(!QE_HERE()){ ui.attDay = d; ui.attMonth = d.slice(0,7); ui.attView = "day"; location.hash = "attendance"; return; }
+  ui.taskEdit = ui.subEdit = ui.meetEdit = ui.eventEdit = null; ui.attEdit = {sid, days: attRunAt(sid, d), view: ui.attView}; ui.qe = "att"; render(); setTimeout(() => $("#aeNote")?.focus(), 0); };
+A.qeClose = () => { if(ui.qe === "att") ui.attEdit = null; ui.taskEdit = ui.subEdit = ui.meetEdit = ui.eventEdit = null; ui.qe = null; render(); };
+let qeDown = null; document.addEventListener("pointerdown", e => { qeDown = e.target; }, true);
+document.addEventListener("click", e => { const ov = e.target.classList && e.target.classList.contains("qe-ov") ? e.target : null; if(ov && qeDown === ov) A.qeClose(); });
+window.addEventListener("keydown", e => { if(e.key === "Escape" && ui.qe && document.querySelector(".qe-ov") && !document.querySelector(".modal-bg, .ask-bg")){ A.qeClose(); } });
 
 /* ───────── 오늘 ───────── */
 
@@ -1583,11 +1606,11 @@ VIEWS.today = () => {
     tasks: () => tasksTodayCard(),
     eval: () => evalTodayCard(),
     event: () => `<div class="card"><div class="spread"><h2>다가오는 행사</h2><a class="btn sm" href="#events">전체 보기</a></div>
-      ${ev.length ? ev.map(e => `<div class="spread" style="padding:8px 0;border-bottom:1px solid var(--line)"><div><div style="font-weight:600">${esc(e.title)}</div><div class="small muted">${md(e.date)}${e.time?" "+esc(e.time):""} · ${esc(e.type)}</div></div></div>`).join("") : `<div class="empty">예정된 행사가 없어요</div>`}</div>`,
+      ${ev.length ? ev.map(e => `<div class="spread" data-act="goEvent" data-id="${e.id}" style="padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer" title="눌러서 고치기"><div><div style="font-weight:600">${esc(e.title)}</div><div class="small muted">${md(e.date)}${e.time?" "+esc(e.time):""} · ${esc(e.type)}</div></div></div>`).join("") : `<div class="empty">예정된 행사가 없어요</div>`}</div>`,
     counsel: () => counselTodayCard(),
     jobs: () => todayJobsCard(),
     roll: () => `<div class="card stat"><span class="l">재적</span><span class="v num">${S.students.length}명</span><span class="small muted">남 ${S.students.filter(s=>s.gender==="남").length} · 여 ${S.students.filter(s=>s.gender==="여").length}</span></div>`,
-    attn: () => `<div class="card stat"><span class="l">오늘 출결 특이사항</span><span class="v num">${att.length}건</span><span class="small muted">${att.length ? att.map(([sid,r])=>`${esc(sname(sid))} ${attLabel(r)}`).join(", ") : "모두 출석"}</span></div>`,
+    attn: () => `<div class="card stat"><span class="l">오늘 출결 특이사항</span><span class="v num">${att.length}건</span><span class="small muted">${att.length ? att.map(([sid,r])=>`<span class="att-qe" data-act="attQe" data-s="${sid}" data-d="${t}" title="눌러서 고치기">${esc(sname(sid))} ${attLabel(r)}</span>`).join(", ") : "모두 출석"}</span></div>`,
     budget: () => `<div class="card stat"><span class="l">${b ? esc(b.name)+" 잔액" : "예산"}</span><span class="v num">${b ? won(b.total - spent) : "-"}</span><span class="small muted">${b ? `총 ${won(b.total)} 중 ${Math.round(spent/b.total*100)}% 사용` : "예산 관리에서 만들 수 있어요"}</span></div>`
   };
   const L = dashLayout();
@@ -1866,7 +1889,7 @@ function todoLi(date, it){
   const {k, x} = it, late = !x.done && x.due && x.due < date;
   const tag = k==="sub" ? `<span class="todo-k sub">제출</span>` : (x.cat && x.cat!=="학급" ? `<span class="todo-k">${esc(x.cat)}</span>` : "");
   return `<li class="todo ${x.done?"done":""} ${late?"late":""}"><input type="checkbox" ${x.done?"checked":""} data-ch="${k==="sub"?"subDone":"taskDone"}" data-id="${x.id}" aria-label="${k==="sub"?"제출함":"완료"}">
-    <span class="todo-t" data-act="todoOpen" data-k="${k}" data-id="${x.id}" title="업무 관리에서 열기">${tag}${esc(x.title)}${k==="sub"&&x.to?` <span class="muted">→ ${esc(x.to)}</span>`:""}${late?` <span class="todo-late">${md(x.due)} 마감</span>`:""}${!x.done && x.due ? ` <button class="mv-next in" data-act="dueNext" data-k="${k}" data-id="${x.id}" title="마감을 다음 날(주말·쉬는 날 건너뜀)로 미루기">${nextLabel(x.due)}</button>` : ""}</span>
+    <span class="todo-t" data-act="todoOpen" data-k="${k}" data-id="${x.id}" title="눌러서 고치기">${tag}${esc(x.title)}${k==="sub"&&x.to?` <span class="muted">→ ${esc(x.to)}</span>`:""}${late?` <span class="todo-late">${md(x.due)} 마감</span>`:""}${!x.done && x.due ? ` <button class="mv-next in" data-act="dueNext" data-k="${k}" data-id="${x.id}" title="마감을 다음 날(주말·쉬는 날 건너뜀)로 미루기">${nextLabel(x.due)}</button>` : ""}</span>
     <button class="x" data-act="delTodo" data-k="${k}" data-id="${x.id}" aria-label="삭제">×</button></li>`;
 }
 EN.addTodo = el => { let v = el.value.trim(); if(!v) return;
@@ -1875,7 +1898,8 @@ EN.addTodo = el => { let v = el.value.trim(); if(!v) return;
 A.delTodo = el => { const key = el.dataset.k==="sub" ? "submits" : "tasks", x = S[key].find(y=>y.id===el.dataset.id); if(!x) return;
   S[key] = S[key].filter(y=>y!==x); ui.lastDel = {key, x}; commit(); toastUndo(`'${x.title}'을(를) 지웠어요`); };
 A.undoDel = () => { const u = ui.lastDel; if(!u) return; S[u.key].push(u.x); ui.lastDel = null; commit(); document.querySelectorAll(".toast").forEach(x=>x.remove()); toast("되돌렸어요"); };
-A.todoOpen = el => { if(el.dataset.k==="sub"){ ui.taskTab = "sub"; ui.subEdit = el.dataset.id; } else { ui.taskTab = "task"; ui.taskEdit = el.dataset.id; ui.taskFilter = "all"; } location.hash = "tasks"; render(); };
+const QE_HERE = () => ["today","diary"].includes(route());
+A.todoOpen = el => { if(QE_HERE()){ const k = el.dataset.k === "sub" ? "sub" : "task"; ui.taskEdit = ui.subEdit = ui.meetEdit = ui.eventEdit = null; ui[k === "sub" ? "subEdit" : "taskEdit"] = el.dataset.id; ui.qe = k; render(); setTimeout(() => $(k === "sub" ? "#seTitle" : "#teTitle")?.focus(), 0); return; } if(el.dataset.k==="sub"){ ui.taskTab = "sub"; ui.subEdit = el.dataset.id; } else { ui.taskTab = "task"; ui.taskEdit = el.dataset.id; ui.taskFilter = "all"; } location.hash = "tasks"; render(); };
 function toastUndo(msg){ document.querySelectorAll(".toast").forEach(x=>x.remove()); const t = document.createElement("div"); t.className = "toast"; t.innerHTML = `${esc(msg)} <button class="toast-undo" data-act="undoDel">되돌리기</button>`; document.body.appendChild(t); setTimeout(()=>t.remove(), 5000); }
 /* 예전 다이어리 할 일(S.diary)을 업무로 옮긴다 — 한 번만 */
 function migrateDiary(){
@@ -1947,13 +1971,13 @@ function diaryTags(d, full){
     (on("sch") ? schoolEvents(d) : []).map(x=>`<button class="dtag sch-tag" data-act="goCal"><span class="dtag-k">학교</span><span class="dtag-b">${esc(x.name)}</span></button>`).join("") +
     (on("eval") ? S.evalPlans||[] : []).filter(p=>p.date===d).map(p=>{ const st = planStatus(p); return `<button class="dtag gr-tag" data-act="goEval"><span class="dtag-k">평가</span><span class="dtag-b">${esc(p.subj)} · ${esc(p.item)} <span class="small muted">${PLAN_PILL[st.k][1]}</span></span></button>`; }).join("") +
     evs.map(e=>{ const done = e.checklist.filter(c=>c.done).length;
-      return `<button class="dtag ev-tag" data-act="goEvent" title="학급 행사로 이동"><span class="dtag-k">행사</span><span class="dtag-b"><b>${e.time?esc(e.time)+" ":""}${esc(e.title)}</b><span class="small muted">${esc(e.type)}${e.host?" · "+esc(e.host):""}${e.place?" · "+esc(e.place):""}${e.checklist.length?` · 준비 ${done}/${e.checklist.length}`:""}</span></span></button>`; }).join("") +
-    (on("meet") ? S.meetings||[] : []).filter(m=>m.date===d).sort((a,b)=>(a.time||"").localeCompare(b.time||"")).map(m=>`<button class="dtag meet-tag" data-act="goMeet"><span class="dtag-k">회의</span><span class="dtag-b"><b>${m.time?esc(m.time)+" ":""}${esc(m.title)}</b>${m.place?` <span class="small muted">${esc(m.place)}</span>`:""}</span></button>`).join("") +
+      return `<button class="dtag ev-tag" data-act="goEvent" data-id="${e.id}" title="눌러서 고치기"><span class="dtag-k">행사</span><span class="dtag-b"><b>${e.time?esc(e.time)+" ":""}${esc(e.title)}</b><span class="small muted">${esc(e.type)}${e.host?" · "+esc(e.host):""}${e.place?" · "+esc(e.place):""}${e.checklist.length?` · 준비 ${done}/${e.checklist.length}`:""}</span></span></button>`; }).join("") +
+    (on("meet") ? S.meetings||[] : []).filter(m=>m.date===d).sort((a,b)=>(a.time||"").localeCompare(b.time||"")).map(m=>`<button class="dtag meet-tag" data-act="goMeet" data-id="${m.id}" title="눌러서 고치기"><span class="dtag-k">회의</span><span class="dtag-b"><b>${m.time?esc(m.time)+" ":""}${esc(m.title)}</b>${m.place?` <span class="small muted">${esc(m.place)}</span>`:""}</span></button>`).join("") +
     (on("counsel") ? S.counsels||[] : []).filter(c=>c.date===d).map(c=>`<button class="dtag cs-tag" data-act="goCounsel" data-s="${c.sid}"><span class="dtag-k">상담</span><span class="dtag-b"><b>${c.time?esc(c.time)+" ":""}${esc(sname(c.sid))}</b><span class="small muted">${esc(c.who)} · ${esc(c.how)} · ${esc(c.topic)}</span></span></button>`).join("") +
     (on("counsel") ? S.counsels||[] : []).filter(c=>c.next===d && !c.nextDone).map(c=>`<button class="dtag cs-tag" data-act="goCounsel"><span class="dtag-k">상담</span><span class="dtag-b">${esc(sname(c.sid))} 상담 예정</span></button>`).join("") +
     (on("memo") ? S.memos||[] : []).filter(m=>m.date===d).map(m=>{ const b = (m.body||"").trim(), one = b.split("\n")[0]; return `<button class="dtag memo-tag" data-act="goMemo" data-id="${m.id}" title="메모장에서 열기"><span class="dtag-k">메모</span><span class="dtag-b"><b>${esc(m.title||"제목 없음")}</b>${b && one !== m.title ? `<span class="small muted">${esc(full ? b : (one.length>40?one.slice(0,40)+"…":one))}</span>` : ""}</span></button>`; }).join("") +
     (on("rec") ? recTag(d, full) : "") + extraTags(d, full) +
-    (att.length ? `<button class="dtag att-tag" data-act="goAtt" data-d="${d}" title="출석 체크로 이동"><span class="dtag-k">출결</span><span class="dtag-b">${att.map(([sid,r])=>`<span class="dtag-row"><span class="nm"><i class="dot c-${r.reason}"></i>${esc(sname(sid))}</span> <span class="muted">${attLabel(r)}${r.note?" · "+esc(r.note):""}</span></span>`).join("")}</span></button>` : "");
+    (att.length ? `<button class="dtag att-tag" data-act="goAtt" data-d="${d}" title="이름을 누르면 그 자리에서 고쳐요"><span class="dtag-k">출결</span><span class="dtag-b">${att.map(([sid,r])=>`<span class="dtag-row" data-act="attQe" data-s="${sid}" data-d="${d}" title="눌러서 고치기"><span class="nm"><i class="dot c-${r.reason}"></i>${esc(sname(sid))}</span> <span class="muted">${attLabel(r)}${r.note?" · "+esc(r.note):""}</span></span>`).join("")}</span></button>` : "");
 }
 const todoCount = ds => ds.reduce((a,d)=>{ const l = dayTodos(d); a[0]+=l.filter(x=>x.x.done).length; a[1]+=l.length; return a; },[0,0]);
 VIEWS.diary = () => {
@@ -2005,7 +2029,9 @@ VIEWS.diary = () => {
   return header("다이어리", sub, seg + wdir + wkb + nav + showBtn("diary")) + showCfgCard("diary") + body + (shown("diary","upcoming") ? upcomingCard() : "");
 };
 function weekOfMonth(mon){ const thu = addDays(mon,3); return Math.ceil(thu.getDate()/7); }
-A.goEvent = () => { location.hash = "events"; };
+A.goEvent = el => { const id = el && el.dataset && el.dataset.id, e = id && S.events.find(x=>x.id===id);
+  if(e){ ui.eventEdit = JSON.parse(JSON.stringify(e)); if(QE_HERE()){ ui.taskEdit = ui.subEdit = ui.meetEdit = null; ui.qe = "event"; render(); return; } }
+  location.hash = "events"; };
 A.goMemo = el => { ui.memoSel = el.dataset.id; ui.memoQ = ""; location.hash = "memo"; };
 A.goTasks = () => { location.hash = "tasks"; };
 A.goRecords = () => { ui.recSel = "all"; ui.recCat = "전체"; location.hash = "records"; };
@@ -4546,8 +4572,8 @@ function upcomingCard(){
   const dd = d => { const n = Math.round((parse(d) - parse(t)) / 864e5); return n < 0 ? `<span class="pill bad">${-n}일 지남</span>` : n === 0 ? `<span class="pill warn">오늘</span>` : `<span class="pill ${n<=3?"acc":""}">D-${n}</span>`; };
   const groups = {}; it.forEach(r => { const g = r.d < t ? "기한 지남" : r.d; (groups[g] ||= []).push(r); });
   const row = r => r.k === "meet"
-    ? `<div class="task-row compact" data-act="goMeet" style="cursor:pointer"><span class="pill vio">회의</span><div class="task-main"><div class="task-title">${r.x.time?`<b class="num">${esc(r.x.time)}</b> `:""}${esc(r.x.title)}</div>${r.x.place?`<div class="small muted">${esc(r.x.place)}</div>`:""}${(r.x.memo||"").trim()?`<div class="meet-memo">📝 ${esc(r.x.memo.trim())}</div>`:""}</div></div>`
-    : `<div class="task-row compact ${r.d<t?"late":""}"><input type="checkbox" data-ch="${r.k==="sub"?"subDone":"taskDone"}" data-id="${r.x.id}" aria-label="완료"><span class="pill ${r.k==="sub"?"":"acc"}">${r.k==="sub"?"제출":"할 일"}</span><div class="task-main"><div class="task-title">${esc(r.x.title)}</div>${r.k==="sub"&&r.x.how?`<div class="small muted">${esc(r.x.how)}</div>`:""}</div>${dd(r.d)}</div>`;
+    ? `<div class="task-row compact" data-act="goMeet" data-id="${r.x.id}" style="cursor:pointer"><span class="pill vio">회의</span><div class="task-main"><div class="task-title">${r.x.time?`<b class="num">${esc(r.x.time)}</b> `:""}${esc(r.x.title)}</div>${r.x.place?`<div class="small muted">${esc(r.x.place)}</div>`:""}${(r.x.memo||"").trim()?`<div class="meet-memo">📝 ${esc(r.x.memo.trim())}</div>`:""}</div></div>`
+    : `<div class="task-row compact ${r.d<t?"late":""}"><input type="checkbox" data-ch="${r.k==="sub"?"subDone":"taskDone"}" data-id="${r.x.id}" aria-label="완료"><span class="pill ${r.k==="sub"?"":"acc"}">${r.k==="sub"?"제출":"할 일"}</span><div class="task-main" data-act="todoOpen" data-k="${r.k}" data-id="${r.x.id}" style="cursor:pointer"><div class="task-title">${esc(r.x.title)}</div>${r.k==="sub"&&r.x.how?`<div class="small muted">${esc(r.x.how)}</div>`:""}</div>${dd(r.d)}</div>`;
   return `<div class="card up-card"><div class="spread"><h2>다가오는 업무 <span class="small muted">기한 지난 것 + 앞으로 2주</span></h2><a class="btn sm" href="#tasks">업무 관리</a></div>
     ${it.length ? Object.entries(groups).map(([g, L]) => `<div class="up-g"><div class="up-h">${g==="기한 지남" ? `<b style="color:var(--bad)">기한 지남</b>` : `<b>${md(g)}</b>${g===t?" · 오늘":""}`}</div>${L.map(row).join("")}</div>`).join("")
       : `<div class="empty">2주 안에 마감인 업무가 없어요</div>`}
@@ -4562,7 +4588,7 @@ function tasksTodayCard(){
   const items = [...meets.map(m=>({k:"meet", x:m, key:`${m.date} ${m.time||"99:99"}`})), ...subs.map(x=>({k:"sub", x, key:`${x.due} ~`})), ...open.map(x=>({k:"task", x, key: x.due ? `${x.due} ~~` : "9999"}))]
     .sort((a,b)=>a.key.localeCompare(b.key));
   const N = 8, show = items.slice(0, N);
-  const row = {meet: m => `<div class="task-row compact" data-act="goMeet" style="cursor:pointer"><span class="pill vio">회의</span><div class="task-main"><div class="task-title">${m.date!==t?`<span class="small num" style="color:var(--accent-ink)">${md(m.date)}${dday(m.date)?` · ${dday(m.date)}`:""}</span> `:""}${m.time?`<b class="num">${esc(m.time)}</b> `:""}${esc(m.title)}</div>${m.place||(m.agenda||"").trim()?`<div class="small muted">${esc(m.place||"")}${(m.agenda||"").trim()?` · ${esc(m.agenda.split("\n")[0])}`:""}</div>`:""}${(m.memo||"").trim()?`<div class="meet-memo">📝 ${esc(m.memo.trim())}</div>`:""}</div></div>`, sub: x => { const g = taskGroup(x); return `<div class="task-row compact ${g==="기한 지남"?"late":""}"><input type="checkbox" data-ch="subDone" data-id="${x.id}" aria-label="제출함"><div class="task-main"><div class="task-title">${esc(x.title)}</div><div class="small muted">제출${x.to?` → ${esc(x.to)}`:""} · 마감 ${md(x.due)}</div></div><span class="pill ${g==="기한 지남"?"bad":g==="오늘"?"warn":""}">${dday(x.due)}</span></div>`; }, task: t => { const g = taskGroup(t); return `<div class="task-row compact ${g==="기한 지남"?"late":""}"><input type="checkbox" data-ch="taskDone" data-id="${t.id}" aria-label="완료"><div class="task-main"><div class="task-title">${esc(t.title)}</div><div class="small muted">${esc(t.cat)}${t.due?` · 마감 ${md(t.due)}`:""}</div></div>${t.due?`<span class="pill ${g==="기한 지남"?"bad":g==="오늘"?"warn":""}">${dday(t.due)}</span>`:""}</div>`; }};
+  const row = {meet: m => `<div class="task-row compact" data-act="goMeet" data-id="${m.id}" style="cursor:pointer"><span class="pill vio">회의</span><div class="task-main"><div class="task-title">${m.date!==t?`<span class="small num" style="color:var(--accent-ink)">${md(m.date)}${dday(m.date)?` · ${dday(m.date)}`:""}</span> `:""}${m.time?`<b class="num">${esc(m.time)}</b> `:""}${esc(m.title)}</div>${m.place||(m.agenda||"").trim()?`<div class="small muted">${esc(m.place||"")}${(m.agenda||"").trim()?` · ${esc(m.agenda.split("\n")[0])}`:""}</div>`:""}${(m.memo||"").trim()?`<div class="meet-memo">📝 ${esc(m.memo.trim())}</div>`:""}</div></div>`, sub: x => { const g = taskGroup(x); return `<div class="task-row compact ${g==="기한 지남"?"late":""}"><input type="checkbox" data-ch="subDone" data-id="${x.id}" aria-label="제출함"><div class="task-main" data-act="todoOpen" data-k="sub" data-id="${x.id}" style="cursor:pointer"><div class="task-title">${esc(x.title)}</div><div class="small muted">제출${x.to?` → ${esc(x.to)}`:""} · 마감 ${md(x.due)}</div></div><span class="pill ${g==="기한 지남"?"bad":g==="오늘"?"warn":""}">${dday(x.due)}</span></div>`; }, task: t => { const g = taskGroup(t); return `<div class="task-row compact ${g==="기한 지남"?"late":""}"><input type="checkbox" data-ch="taskDone" data-id="${t.id}" aria-label="완료"><div class="task-main" data-act="todoOpen" data-k="task" data-id="${t.id}" style="cursor:pointer"><div class="task-title">${esc(t.title)}</div><div class="small muted">${esc(t.cat)}${t.due?` · 마감 ${md(t.due)}`:""}</div></div>${t.due?`<span class="pill ${g==="기한 지남"?"bad":g==="오늘"?"warn":""}">${dday(t.due)}</span>`:""}</div>`; }};
   return `<div class="card"><div class="spread"><h2>회의 · 다가오는 업무 <span class="small muted">날짜 임박한 순</span></h2><a class="btn sm" href="#tasks">업무 관리</a></div>
     ${show.length ? show.map(it => row[it.k](it.x)).join("") + (items.length > N ? `<div class="small muted" style="margin-top:6px">그 밖에 ${items.length-N}개</div>` : "") : `<div class="empty">오늘 회의와 다가오는 업무가 없어요</div>`}</div>`;
 }
@@ -4680,7 +4706,9 @@ EN.subSave = () => A.subSave();
 A.subDel = async el => { if(await ask("이 제출 항목을 지울까요?","지우기",true)){ S.submits = S.submits.filter(x=>x.id!==el.dataset.id); commit(); } };
 A.subClearDone = async () => { const n = S.submits.filter(x=>x.done).length; if(await ask(`제출 완료 ${n}개를 모두 지울까요?`,"지우기",true)){ S.submits = S.submits.filter(x=>!x.done); commit(); } };
 A.taskTab = el => { ui.taskTab = el.dataset.v; ui.taskEdit = ui.meetEdit = ui.subEdit = null; render(); };
-A.goMeet = () => { ui.taskTab = "meet"; location.hash = "tasks"; render(); };
+A.goMeet = el => { const id = el && el.dataset && el.dataset.id;
+  if(id && QE_HERE()){ ui.taskEdit = ui.subEdit = ui.eventEdit = null; ui.meetEdit = id; ui.qe = "meet"; render(); return; }
+  ui.taskTab = "meet"; if(id) ui.meetEdit = id; location.hash = "tasks"; render(); };
 A.goSub = () => { ui.taskTab = "sub"; location.hash = "tasks"; render(); };
 
 /* ───── 업무 관리 '전체' 탭: 업무·회의·제출을 날짜순으로 한곳에, 끝난 것은 아래에 따로 ───── */
